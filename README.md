@@ -16,10 +16,10 @@ Usar `gos` con el ejemplo de prueba:
 # Ver el código Go generado en consola
 ./gos emit examples/hello.gos
 
-# Generar el archivo .go en disco (crea examples/hello.go)
+# Generar el archivo .go en disco (crea out/hello.go)
 ./gos build examples/hello.gos
 
-# Transpilar y ejecutar al instante
+# Transpilar a out/hello.go y ejecutar al instante
 ./gos run examples/hello.gos
 ```
 

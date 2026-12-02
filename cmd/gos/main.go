@@ -33,13 +33,17 @@ func main() {
 	case "emit":
 		fmt.Print(goCode)
 	case "build":
-		outPath := outputGoPath(inputPath)
-		if err := os.WriteFile(outPath, []byte(goCode), 0o644); err != nil {
-			fatalf("error escribiendo %s: %v", outPath, err)
+		outPath, err := writeGoFile(inputPath, goCode)
+		if err != nil {
+			fatalf("error escribiendo archivo generado: %v", err)
 		}
 		fmt.Printf("Generado: %s\n", outPath)
 	case "run":
-		if err := runGoCode(goCode); err != nil {
+		outPath, err := writeGoFile(inputPath, goCode)
+		if err != nil {
+			fatalf("error escribiendo archivo generado: %v", err)
+		}
+		if err := runGoFile(outPath); err != nil {
 			fatalf("error ejecutando: %v", err)
 		}
 	default:
@@ -49,25 +53,26 @@ func main() {
 }
 
 func outputGoPath(inputPath string) string {
-	ext := filepath.Ext(inputPath)
+	base := filepath.Base(inputPath)
+	ext := filepath.Ext(base)
 	if ext != "" {
-		return strings.TrimSuffix(inputPath, ext) + ".go"
+		base = strings.TrimSuffix(base, ext)
 	}
-	return inputPath + ".go"
+	return filepath.Join("out", base+".go")
 }
 
-func runGoCode(goCode string) error {
-	tmpDir, err := os.MkdirTemp("", "gos-run-*")
-	if err != nil {
-		return err
+func writeGoFile(inputPath, goCode string) (string, error) {
+	outPath := outputGoPath(inputPath)
+	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
+		return "", err
 	}
-	defer os.RemoveAll(tmpDir)
-
-	goFile := filepath.Join(tmpDir, "main.go")
-	if err := os.WriteFile(goFile, []byte(goCode), 0o644); err != nil {
-		return err
+	if err := os.WriteFile(outPath, []byte(goCode), 0o644); err != nil {
+		return "", err
 	}
+	return outPath, nil
+}
 
+func runGoFile(goFile string) error {
 	cmd := exec.Command("go", "run", goFile)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -77,9 +82,9 @@ func runGoCode(goCode string) error {
 
 func printUsage() {
 	fmt.Fprintln(os.Stderr, "Uso:")
-	fmt.Fprintln(os.Stderr, "  gos build <archivo.gos>   Compila a un archivo .go")
+	fmt.Fprintln(os.Stderr, "  gos build <archivo.gos>   Compila a out/<archivo>.go")
 	fmt.Fprintln(os.Stderr, "  gos emit  <archivo.gos>   Muestra el código Go generado en consola")
-	fmt.Fprintln(os.Stderr, "  gos run   <archivo.gos>   Transpila y ejecuta al instante")
+	fmt.Fprintln(os.Stderr, "  gos run   <archivo.gos>   Compila a out/<archivo>.go y ejecuta")
 }
 
 func fatalf(format string, args ...any) {

@@ -13,4 +13,4 @@ run-example: build
 	./gos run examples/hello.gos
 
 clean:
-	rm -f gos examples/*.go
+	rm -rf gos out examples/out examples/*.go

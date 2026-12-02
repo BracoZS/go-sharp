@@ -2,7 +2,8 @@
 /gos
 /bin/
 
-# Generated Go output from examples
+# Generated Go output
+out/
 examples/*.go
 
 # OS / Editor
