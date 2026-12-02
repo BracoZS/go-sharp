@@ -1,0 +1,10 @@
+# Compiled binaries
+/gos
+/bin/
+
+# Generated Go output from examples
+examples/*.go
+
+# OS / Editor
+.DS_Store
+*.swp

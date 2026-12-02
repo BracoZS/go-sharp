@@ -1,0 +1,78 @@
+
+state 0
+	$accept: .program $end 
+	stmts: .    (2)
+
+	.  reduce 2 (src line 38)
+
+	program  goto 1
+	stmts  goto 2
+
+state 1
+	$accept:  program.$end 
+
+	$end  accept
+	.  error
+
+
+state 2
+	program:  stmts.    (1)
+	stmts:  stmts.stmt 
+
+	PRINT  shift 4
+	.  reduce 1 (src line 30)
+
+	stmt  goto 3
+
+state 3
+	stmts:  stmts stmt.    (3)
+
+	.  reduce 3 (src line 43)
+
+
+state 4
+	stmt:  PRINT.LPAREN expr RPAREN 
+
+	LPAREN  shift 5
+	.  error
+
+
+state 5
+	stmt:  PRINT LPAREN.expr RPAREN 
+
+	STRING  shift 7
+	.  error
+
+	expr  goto 6
+
+state 6
+	stmt:  PRINT LPAREN expr.RPAREN 
+
+	RPAREN  shift 8
+	.  error
+
+
+state 7
+	expr:  STRING.    (5)
+
+	.  reduce 5 (src line 56)
+
+
+state 8
+	stmt:  PRINT LPAREN expr RPAREN.    (4)
+
+	.  reduce 4 (src line 49)
+
+
+7 terminals, 5 nonterminals
+6 grammar rules, 9/16000 states
+0 shift/reduce, 0 reduce/reduce conflicts reported
+54 working sets used
+memory: parser 3/240000
+0 extra closures
+4 shift entries, 1 exceptions
+4 goto entries
+0 entries saved by goto default
+Optimizer space used: output 8/240000
+8 table entries, 0 zero
+maximum spread: 7, maximum offset: 7

@@ -1,0 +1,2 @@
+// Ejemplo descartable para verificar el pipeline .gos -> .go -> ejecución
+print("hola mundo")
