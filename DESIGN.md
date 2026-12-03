@@ -60,7 +60,7 @@ var u = new Usuario{Nombre: "Diego", edad: 28, activo: true}
 
 - [x] **Fase 0 — Setup mínimo:** CLI `gos`, `goyacc`, salida en `out/`, smoke test `print("hola mundo")`.
 - [x] **Fase 1 — Núcleo del lenguaje:** comentarios `//` y `/* */`, `;` opcional, `var`, `const`, tipos explícitos (`int`, `float`, `string`, `bool`), nullables (`T?`), expresiones aritméticas/lógicas/comparación, `print(...)`.
-- [ ] **Fase 2 — Control de flujo y funciones:** `if`/`else`, `while`, `break`/`continue`, `for i in a..b`, funciones (`fun`), parámetros y `return`.
+- [x] **Fase 2 — Control de flujo y funciones:** `if`/`else`, `while`, `break`/`continue`, `for i in a..b`, funciones (`fun`), parámetros y `return`.
 - [ ] **Fase 3 — Estructuras y visibilidad:** `struct`, campos y métodos `public`/`private`, `new Tipo{...}`, acceso con `.` (`u.Nombre`).
 - [ ] **Fase 4 — Arrays y listas:** literales, indexado, `.Length`, `.Add`, `.RemoveAt`, `.Contains`, `for item in coleccion`.
 - [ ] **Fase 5 — Imports de Go y `async`/`await`:** `import`, llamadas a paquetes Go, `async fun` y `await` sobre goroutines/channels.

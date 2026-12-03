@@ -16,14 +16,17 @@ import (
 
 //line parser.y:12
 type yySymType struct {
-	yys   int
-	str   string
-	prog  *ast.Program
-	stmts []ast.Statement
-	stmt  ast.Statement
-	expr  ast.Expression
-	exprs []ast.Expression
-	typ   *ast.TypeSpec
+	yys    int
+	str    string
+	prog   *ast.Program
+	stmts  []ast.Statement
+	stmt   ast.Statement
+	expr   ast.Expression
+	exprs  []ast.Expression
+	typ    *ast.TypeSpec
+	fn     *ast.FuncDecl
+	params []ast.Param
+	param  ast.Param
 }
 
 const SEMI = 57346
@@ -37,30 +40,42 @@ const TYPE_INT = 57353
 const TYPE_FLOAT = 57354
 const TYPE_STRING = 57355
 const TYPE_BOOL = 57356
-const ASSIGN = 57357
-const PLUS = 57358
-const MINUS = 57359
-const STAR = 57360
-const SLASH = 57361
-const MOD = 57362
-const BANG = 57363
-const EQ = 57364
-const NEQ = 57365
-const LT = 57366
-const LTE = 57367
-const GT = 57368
-const GTE = 57369
-const AND = 57370
-const OR = 57371
-const LPAREN = 57372
-const RPAREN = 57373
-const COMMA = 57374
-const QUESTION = 57375
-const IDENT = 57376
-const INT = 57377
-const FLOAT = 57378
-const STRING = 57379
-const UMINUS = 57380
+const IF = 57357
+const ELSE = 57358
+const FOR = 57359
+const IN = 57360
+const WHILE = 57361
+const BREAK = 57362
+const CONTINUE = 57363
+const FUN = 57364
+const RETURN = 57365
+const ASSIGN = 57366
+const PLUS = 57367
+const MINUS = 57368
+const STAR = 57369
+const SLASH = 57370
+const MOD = 57371
+const BANG = 57372
+const EQ = 57373
+const NEQ = 57374
+const LT = 57375
+const LTE = 57376
+const GT = 57377
+const GTE = 57378
+const AND = 57379
+const OR = 57380
+const DOTDOT = 57381
+const LPAREN = 57382
+const RPAREN = 57383
+const LBRACE = 57384
+const RBRACE = 57385
+const COMMA = 57386
+const QUESTION = 57387
+const IDENT = 57388
+const INT = 57389
+const FLOAT = 57390
+const STRING = 57391
+const UMINUS = 57392
 
 var yyToknames = [...]string{
 	"$end",
@@ -77,6 +92,15 @@ var yyToknames = [...]string{
 	"TYPE_FLOAT",
 	"TYPE_STRING",
 	"TYPE_BOOL",
+	"IF",
+	"ELSE",
+	"FOR",
+	"IN",
+	"WHILE",
+	"BREAK",
+	"CONTINUE",
+	"FUN",
+	"RETURN",
 	"ASSIGN",
 	"PLUS",
 	"MINUS",
@@ -92,8 +116,11 @@ var yyToknames = [...]string{
 	"GTE",
 	"AND",
 	"OR",
+	"DOTDOT",
 	"LPAREN",
 	"RPAREN",
+	"LBRACE",
+	"RBRACE",
 	"COMMA",
 	"QUESTION",
 	"IDENT",
@@ -109,7 +136,22 @@ const yyEofCode = 1
 const yyErrCode = 2
 const yyInitialStackSize = 16
 
-//line parser.y:238
+//line parser.y:406
+
+func resolveParams(params []ast.Param) ([]ast.Param, error) {
+	var lastType *ast.TypeSpec
+	for i := range params {
+		if params[i].Type != nil {
+			lastType = params[i].Type
+			continue
+		}
+		if lastType == nil {
+			return nil, fmt.Errorf("parameter %q is missing a type", params[i].Name)
+		}
+		params[i].Type = lastType
+	}
+	return params, nil
+}
 
 type lexerAdapter struct {
 	l      *lexer.Lexer
@@ -147,6 +189,24 @@ func (a *lexerAdapter) Lex(lval *yySymType) int {
 		return TYPE_STRING
 	case lexer.TokenTypeBool:
 		return TYPE_BOOL
+	case lexer.TokenIf:
+		return IF
+	case lexer.TokenElse:
+		return ELSE
+	case lexer.TokenFor:
+		return FOR
+	case lexer.TokenIn:
+		return IN
+	case lexer.TokenWhile:
+		return WHILE
+	case lexer.TokenBreak:
+		return BREAK
+	case lexer.TokenContinue:
+		return CONTINUE
+	case lexer.TokenFun:
+		return FUN
+	case lexer.TokenReturn:
+		return RETURN
 	case lexer.TokenAssign:
 		return ASSIGN
 	case lexer.TokenPlus:
@@ -177,10 +237,16 @@ func (a *lexerAdapter) Lex(lval *yySymType) int {
 		return AND
 	case lexer.TokenOr:
 		return OR
+	case lexer.TokenDotDot:
+		return DOTDOT
 	case lexer.TokenLParen:
 		return LPAREN
 	case lexer.TokenRParen:
 		return RPAREN
+	case lexer.TokenLBrace:
+		return LBRACE
+	case lexer.TokenRBrace:
+		return RBRACE
 	case lexer.TokenComma:
 		return COMMA
 	case lexer.TokenQuestion:
@@ -231,77 +297,122 @@ var yyExca = [...]int8{
 
 const yyPrivate = 57344
 
-const yyLast = 147
+const yyLast = 318
 
-var yyAct = [...]int8{
-	27, 25, 19, 16, 31, 32, 33, 22, 62, 61,
-	21, 10, 43, 36, 26, 24, 23, 37, 11, 12,
-	13, 14, 40, 20, 41, 42, 35, 44, 7, 15,
-	34, 28, 29, 30, 38, 18, 58, 59, 60, 39,
-	3, 17, 2, 1, 63, 0, 64, 65, 66, 67,
-	68, 69, 70, 71, 72, 73, 74, 75, 76, 47,
-	48, 49, 0, 78, 45, 46, 47, 48, 49, 0,
-	50, 51, 52, 53, 54, 55, 56, 57, 0, 77,
-	4, 5, 6, 9, 0, 0, 0, 11, 12, 13,
-	14, 45, 46, 47, 48, 49, 0, 50, 51, 52,
-	53, 54, 55, 56, 57, 45, 46, 47, 48, 49,
-	8, 50, 51, 52, 53, 54, 55, 56, 45, 46,
-	47, 48, 49, 0, 50, 51, 52, 53, 54, 55,
-	45, 46, 47, 48, 49, 0, 0, 0, 52, 53,
-	54, 55, 45, 46, 47, 48, 49,
+var yyAct = [...]uint8{
+	65, 67, 3, 8, 4, 90, 15, 88, 63, 28,
+	122, 29, 60, 43, 44, 45, 57, 39, 50, 35,
+	32, 51, 52, 53, 121, 99, 12, 126, 81, 22,
+	135, 48, 129, 55, 120, 49, 31, 62, 34, 100,
+	98, 36, 93, 82, 56, 47, 38, 66, 83, 84,
+	85, 46, 40, 41, 42, 87, 81, 37, 96, 94,
+	95, 61, 97, 23, 24, 25, 26, 59, 58, 101,
+	102, 103, 104, 105, 106, 107, 108, 109, 110, 111,
+	112, 113, 86, 91, 115, 119, 7, 118, 70, 71,
+	72, 116, 5, 23, 24, 25, 26, 124, 92, 27,
+	125, 123, 68, 69, 70, 71, 72, 89, 73, 74,
+	75, 76, 77, 78, 79, 80, 54, 21, 117, 128,
+	91, 131, 133, 64, 127, 114, 132, 134, 33, 6,
+	136, 138, 137, 23, 24, 25, 26, 139, 2, 1,
+	141, 140, 27, 10, 11, 14, 0, 0, 91, 23,
+	24, 25, 26, 22, 0, 17, 0, 16, 18, 19,
+	9, 20, 27, 10, 11, 14, 0, 0, 30, 23,
+	24, 25, 26, 22, 0, 17, 0, 16, 18, 19,
+	0, 20, 0, 0, 13, 10, 11, 14, 0, 0,
+	0, 23, 24, 25, 26, 22, 0, 17, 0, 16,
+	18, 19, 9, 20, 13, 10, 11, 14, 0, 0,
+	0, 23, 24, 25, 26, 22, 0, 17, 0, 16,
+	18, 19, 0, 20, 0, 0, 13, 68, 69, 70,
+	71, 72, 0, 73, 74, 75, 76, 77, 78, 79,
+	80, 0, 0, 0, 81, 0, 13, 68, 69, 70,
+	71, 72, 0, 73, 74, 75, 76, 77, 78, 79,
+	80, 130, 68, 69, 70, 71, 72, 0, 73, 74,
+	75, 76, 77, 78, 79, 80, 68, 69, 70, 71,
+	72, 0, 73, 74, 75, 76, 77, 78, 79, 68,
+	69, 70, 71, 72, 0, 73, 74, 75, 76, 77,
+	78, 68, 69, 70, 71, 72, 0, 0, 0, 75,
+	76, 77, 78, 68, 69, 70, 71, 72,
 }
 
 var yyPact = [...]int16{
-	-32768, -32768, 76, 25, -32768, -31, 7, -32, 8, -20,
-	-26, -32768, -32768, -32768, -32768, -32768, 1, 0, -33, -1,
-	-4, -4, -32768, -4, -4, -3, -4, 75, -32768, -32768,
-	-32768, -32768, -32768, -32768, -32768, -4, -4, -4, -22, -24,
-	75, 75, 75, -4, 75, -4, -4, -4, -4, -4,
-	-4, -4, -4, -4, -4, -4, -4, -4, 48, -32768,
-	-32768, -32768, -4, 75, 41, 41, -32768, -32768, -32768, 114,
-	114, 126, 126, 126, 126, 102, 89, -32768, 75,
+	88, -32768, -32768, 180, 95, -32768, 88, -32768, -32768, 122,
+	-26, 82, -27, 17, 6, -32768, 5, -28, -32768, -32768,
+	5, -23, 5, -32768, -32768, -32768, -32768, -32768, -32768, 138,
+	4, -30, 44, 43, -34, 37, 5, 5, 5, 202,
+	-32768, -32768, -32768, -32768, -32768, -32768, 3, 5, 5, 5,
+	64, 237, -32768, 202, -32768, -32768, 52, 2, 5, 5,
+	34, 5, 237, -1, -19, 237, -2, -32768, 5, 5,
+	5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+	5, 88, 5, 77, -32768, -32768, 5, 69, -7, -20,
+	-32768, -36, -32768, 52, 237, 237, 5, 237, -32768, 5,
+	-32768, 61, 61, -32768, -32768, -32768, 276, 276, 288, 288,
+	288, 288, 264, 251, -16, 200, -9, -32768, 222, 14,
+	-14, 52, -32768, -11, 237, 237, -32768, 88, -32768, -32768,
+	5, -32768, -32768, -32768, -32768, -14, -32768, 158, 202, -32768,
+	-32768, -32768,
 }
 
-var yyPgo = [...]int8{
-	0, 43, 42, 40, 0, 39, 34, 28, 11,
+var yyPgo = [...]uint8{
+	0, 139, 138, 129, 1, 125, 124, 3, 6, 0,
+	123, 8, 26, 117, 86, 107, 7, 5, 4, 2,
 }
 
 var yyR1 = [...]int8{
-	0, 1, 2, 2, 2, 3, 3, 3, 3, 3,
-	3, 3, 7, 7, 8, 8, 8, 8, 6, 6,
-	5, 5, 4, 4, 4, 4, 4, 4, 4, 4,
-	4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-	4, 4, 4, 4, 4,
+	0, 1, 18, 18, 19, 19, 2, 2, 3, 3,
+	3, 3, 14, 14, 16, 16, 15, 15, 17, 17,
+	4, 5, 5, 6, 6, 7, 7, 7, 7, 7,
+	7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+	8, 8, 8, 12, 12, 13, 13, 13, 13, 11,
+	11, 10, 10, 9, 9, 9, 9, 9, 9, 9,
+	9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
+	9, 9, 9, 9, 9, 9, 9,
 }
 
 var yyR2 = [...]int8{
-	0, 1, 0, 3, 2, 4, 4, 5, 4, 2,
-	3, 4, 1, 2, 1, 1, 1, 1, 0, 1,
-	1, 3, 1, 1, 1, 1, 1, 1, 1, 3,
-	2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
-	3, 3, 3, 3, 3,
+	0, 1, 1, 2, 0, 1, 1, 3, 1, 1,
+	3, 3, 6, 7, 0, 1, 1, 3, 2, 1,
+	3, 1, 3, 1, 3, 4, 4, 5, 4, 2,
+	3, 4, 4, 1, 3, 7, 1, 1, 1, 2,
+	3, 5, 5, 1, 2, 1, 1, 1, 1, 0,
+	1, 1, 3, 1, 1, 1, 1, 1, 1, 1,
+	4, 3, 2, 2, 3, 3, 3, 3, 3, 3,
+	3, 3, 3, 3, 3, 3, 3,
 }
 
 var yyChk = [...]int16{
-	-32768, -1, -2, -3, 4, 5, 6, -7, 34, 7,
-	-8, 11, 12, 13, 14, 4, 34, 34, -7, 34,
-	15, 30, 33, 15, 15, 34, 15, -4, 35, 36,
-	37, 8, 9, 10, 34, 30, 17, 21, -6, -5,
-	-4, -4, -4, 15, -4, 16, 17, 18, 19, 20,
-	22, 23, 24, 25, 26, 27, 28, 29, -4, -4,
-	-4, 31, 32, -4, -4, -4, -4, -4, -4, -4,
-	-4, -4, -4, -4, -4, -4, -4, 31, -4,
+	-32768, -1, -2, -19, -18, 4, -3, -14, -7, 22,
+	5, 6, -12, 46, 7, -8, 19, 17, 20, 21,
+	23, -13, 15, 11, 12, 13, 14, 4, -19, -18,
+	46, -12, 46, 46, -12, 46, 24, 40, 40, -9,
+	47, 48, 49, 8, 9, 10, 46, 40, 26, 30,
+	46, -9, 45, -9, -14, -7, 40, 46, 24, 24,
+	46, 24, -9, -11, -10, -9, -11, -4, 25, 26,
+	27, 28, 29, 31, 32, 33, 34, 35, 36, 37,
+	38, 42, 40, -9, -9, -9, 18, -4, -16, -15,
+	-17, -12, 46, 40, -9, -9, 24, -9, 41, 44,
+	41, -9, -9, -9, -9, -9, -9, -9, -9, -9,
+	-9, -9, -9, -9, -5, -19, -11, 41, -9, 16,
+	41, 44, 46, -16, -9, -9, 43, -6, -7, 41,
+	39, -4, -8, -4, -17, 41, -19, -18, -9, -4,
+	-7, -4,
 }
 
 var yyDef = [...]int8{
-	2, -2, 1, 0, 4, 0, 0, 0, 0, 0,
-	12, 14, 15, 16, 17, 3, 0, 0, 0, 9,
-	0, 18, 13, 0, 0, 0, 0, 10, 22, 23,
-	24, 25, 26, 27, 28, 0, 0, 0, 0, 19,
-	20, 5, 6, 0, 8, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 30,
-	31, 11, 0, 7, 32, 33, 34, 35, 36, 37,
-	38, 39, 40, 41, 42, 43, 44, 29, 21,
+	4, -2, 1, 6, 5, 2, 4, 8, 9, 0,
+	0, 0, 0, 0, 0, 33, 0, 0, 36, 37,
+	38, 43, 0, 45, 46, 47, 48, 3, 7, 5,
+	0, 0, 0, 0, 0, 29, 0, 49, 49, 0,
+	53, 54, 55, 56, 57, 58, 59, 0, 0, 0,
+	0, 39, 44, 0, 10, 11, 14, 0, 0, 0,
+	0, 0, 30, 0, 50, 51, 0, 34, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 4, 49, 0, 62, 63, 0, 40, 0, 15,
+	16, 0, 19, 14, 25, 26, 0, 28, 32, 0,
+	31, 64, 65, 66, 67, 68, 69, 70, 71, 72,
+	73, 74, 75, 76, 0, 21, 0, 61, 0, 0,
+	0, 0, 18, 0, 27, 52, 20, 4, 23, 60,
+	0, 41, 42, 12, 17, 0, 22, 5, 0, 13,
+	24, 35,
 }
 
 var yyTok1 = [...]int8{
@@ -312,7 +423,8 @@ var yyTok2 = [...]int8{
 	2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
 	12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
 	22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
-	32, 33, 34, 35, 36, 37, 38,
+	32, 33, 34, 35, 36, 37, 38, 39, 40, 41,
+	42, 43, 44, 45, 46, 47, 48, 49, 50,
 }
 
 var yyTok3 = [...]int8{
@@ -658,266 +770,446 @@ yydefault:
 
 	case 1:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:51
+//line parser.y:58
 		{
-			yyVAL.prog = &ast.Program{Statements: yyDollar[1].stmts}
+			yyVAL.prog = yyDollar[1].prog
 			yylex.(*lexerAdapter).result = yyVAL.prog
 		}
-	case 2:
-		yyDollar = yyS[yypt-0 : yypt+1]
-//line parser.y:59
-		{
-			yyVAL.stmts = nil
-		}
-	case 3:
-		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:63
-		{
-			yyVAL.stmts = append(yyDollar[1].stmts, yyDollar[2].stmt)
-		}
-	case 4:
-		yyDollar = yyS[yypt-2 : yypt+1]
-//line parser.y:67
-		{
-			yyVAL.stmts = yyDollar[1].stmts
-		}
-	case 5:
-		yyDollar = yyS[yypt-4 : yypt+1]
-//line parser.y:74
-		{
-			yyVAL.stmt = &ast.VarDecl{Name: yyDollar[2].str, Value: yyDollar[4].expr}
-		}
 	case 6:
-		yyDollar = yyS[yypt-4 : yypt+1]
-//line parser.y:78
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:76
 		{
-			yyVAL.stmt = &ast.ConstDecl{Name: yyDollar[2].str, Value: yyDollar[4].expr}
+			yyVAL.prog = &ast.Program{}
 		}
 	case 7:
-		yyDollar = yyS[yypt-5 : yypt+1]
-//line parser.y:82
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:80
 		{
-			yyVAL.stmt = &ast.ConstDecl{Name: yyDollar[3].str, Type: yyDollar[2].typ, Value: yyDollar[5].expr}
+			yyVAL.prog = yyDollar[2].prog
 		}
 	case 8:
-		yyDollar = yyS[yypt-4 : yypt+1]
-//line parser.y:86
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:87
 		{
-			yyVAL.stmt = &ast.VarDecl{Name: yyDollar[2].str, Type: yyDollar[1].typ, Value: yyDollar[4].expr}
+			yyVAL.prog = &ast.Program{Functions: []*ast.FuncDecl{yyDollar[1].fn}}
 		}
 	case 9:
-		yyDollar = yyS[yypt-2 : yypt+1]
-//line parser.y:90
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:91
 		{
-			yyVAL.stmt = &ast.VarDecl{Name: yyDollar[2].str, Type: yyDollar[1].typ}
+			yyVAL.prog = &ast.Program{Statements: []ast.Statement{yyDollar[1].stmt}}
 		}
 	case 10:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:94
+//line parser.y:95
 		{
-			yyVAL.stmt = &ast.AssignStmt{Name: yyDollar[1].str, Value: yyDollar[3].expr}
+			yyDollar[1].prog.Functions = append(yyDollar[1].prog.Functions, yyDollar[3].fn)
+			yyVAL.prog = yyDollar[1].prog
 		}
 	case 11:
-		yyDollar = yyS[yypt-4 : yypt+1]
-//line parser.y:98
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:100
 		{
-			yyVAL.stmt = &ast.PrintStmt{Args: yyDollar[3].exprs}
+			yyDollar[1].prog.Statements = append(yyDollar[1].prog.Statements, yyDollar[3].stmt)
+			yyVAL.prog = yyDollar[1].prog
 		}
 	case 12:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:105
+		yyDollar = yyS[yypt-6 : yypt+1]
+//line parser.y:108
 		{
-			yyVAL.typ = &ast.TypeSpec{Name: yyDollar[1].str, Nullable: false}
+			params, err := resolveParams(yyDollar[4].params)
+			if err != nil {
+				yylex.Error(err.Error())
+				return 1
+			}
+			yyVAL.fn = &ast.FuncDecl{Name: yyDollar[2].str, Params: params, Body: yyDollar[6].stmts}
 		}
 	case 13:
-		yyDollar = yyS[yypt-2 : yypt+1]
-//line parser.y:109
+		yyDollar = yyS[yypt-7 : yypt+1]
+//line parser.y:117
 		{
-			yyVAL.typ = &ast.TypeSpec{Name: yyDollar[1].str, Nullable: true}
+			params, err := resolveParams(yyDollar[5].params)
+			if err != nil {
+				yylex.Error(err.Error())
+				return 1
+			}
+			yyVAL.fn = &ast.FuncDecl{Name: yyDollar[3].str, ReturnType: yyDollar[2].typ, Params: params, Body: yyDollar[7].stmts}
 		}
 	case 14:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:115
+		yyDollar = yyS[yypt-0 : yypt+1]
+//line parser.y:129
 		{
-			yyVAL.str = "int"
+			yyVAL.params = nil
 		}
 	case 15:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:116
+//line parser.y:133
 		{
-			yyVAL.str = "float"
+			yyVAL.params = yyDollar[1].params
 		}
 	case 16:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:117
+//line parser.y:140
 		{
-			yyVAL.str = "string"
+			yyVAL.params = []ast.Param{yyDollar[1].param}
 		}
 	case 17:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:118
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:144
 		{
-			yyVAL.str = "bool"
+			yyVAL.params = append(yyDollar[1].params, yyDollar[3].param)
 		}
 	case 18:
-		yyDollar = yyS[yypt-0 : yypt+1]
-//line parser.y:123
+		yyDollar = yyS[yypt-2 : yypt+1]
+//line parser.y:151
 		{
-			yyVAL.exprs = nil
+			yyVAL.param = ast.Param{Name: yyDollar[2].str, Type: yyDollar[1].typ}
 		}
 	case 19:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:127
+//line parser.y:155
 		{
-			yyVAL.exprs = yyDollar[1].exprs
+			yyVAL.param = ast.Param{Name: yyDollar[1].str}
 		}
 	case 20:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:134
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:162
 		{
-			yyVAL.exprs = []ast.Expression{yyDollar[1].expr}
+			yyVAL.stmts = yyDollar[2].stmts
 		}
 	case 21:
-		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:138
-		{
-			yyVAL.exprs = append(yyDollar[1].exprs, yyDollar[3].expr)
-		}
-	case 22:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:145
-		{
-			yyVAL.expr = &ast.IntLit{Raw: yyDollar[1].str}
-		}
-	case 23:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:149
-		{
-			yyVAL.expr = &ast.FloatLit{Raw: yyDollar[1].str}
-		}
-	case 24:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:153
-		{
-			yyVAL.expr = &ast.StringLit{Value: yyDollar[1].str}
-		}
-	case 25:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:157
-		{
-			yyVAL.expr = &ast.BoolLit{Value: true}
-		}
-	case 26:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:161
-		{
-			yyVAL.expr = &ast.BoolLit{Value: false}
-		}
-	case 27:
-		yyDollar = yyS[yypt-1 : yypt+1]
-//line parser.y:165
-		{
-			yyVAL.expr = &ast.NullLit{}
-		}
-	case 28:
 		yyDollar = yyS[yypt-1 : yypt+1]
 //line parser.y:169
 		{
-			yyVAL.expr = &ast.Ident{Name: yyDollar[1].str}
+			yyVAL.stmts = nil
 		}
-	case 29:
+	case 22:
 		yyDollar = yyS[yypt-3 : yypt+1]
 //line parser.y:173
 		{
-			yyVAL.expr = yyDollar[2].expr
+			yyVAL.stmts = yyDollar[2].stmts
+		}
+	case 23:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:180
+		{
+			yyVAL.stmts = []ast.Statement{yyDollar[1].stmt}
+		}
+	case 24:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:184
+		{
+			yyVAL.stmts = append(yyDollar[1].stmts, yyDollar[3].stmt)
+		}
+	case 25:
+		yyDollar = yyS[yypt-4 : yypt+1]
+//line parser.y:191
+		{
+			yyVAL.stmt = &ast.VarDecl{Name: yyDollar[2].str, Value: yyDollar[4].expr}
+		}
+	case 26:
+		yyDollar = yyS[yypt-4 : yypt+1]
+//line parser.y:195
+		{
+			yyVAL.stmt = &ast.ConstDecl{Name: yyDollar[2].str, Value: yyDollar[4].expr}
+		}
+	case 27:
+		yyDollar = yyS[yypt-5 : yypt+1]
+//line parser.y:199
+		{
+			yyVAL.stmt = &ast.ConstDecl{Name: yyDollar[3].str, Type: yyDollar[2].typ, Value: yyDollar[5].expr}
+		}
+	case 28:
+		yyDollar = yyS[yypt-4 : yypt+1]
+//line parser.y:203
+		{
+			yyVAL.stmt = &ast.VarDecl{Name: yyDollar[2].str, Type: yyDollar[1].typ, Value: yyDollar[4].expr}
+		}
+	case 29:
+		yyDollar = yyS[yypt-2 : yypt+1]
+//line parser.y:207
+		{
+			yyVAL.stmt = &ast.VarDecl{Name: yyDollar[2].str, Type: yyDollar[1].typ}
 		}
 	case 30:
-		yyDollar = yyS[yypt-2 : yypt+1]
-//line parser.y:177
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:211
 		{
-			yyVAL.expr = &ast.UnaryExpr{Op: "-", Expr: yyDollar[2].expr}
+			yyVAL.stmt = &ast.AssignStmt{Name: yyDollar[1].str, Value: yyDollar[3].expr}
 		}
 	case 31:
-		yyDollar = yyS[yypt-2 : yypt+1]
-//line parser.y:181
+		yyDollar = yyS[yypt-4 : yypt+1]
+//line parser.y:215
 		{
-			yyVAL.expr = &ast.UnaryExpr{Op: "!", Expr: yyDollar[2].expr}
+			yyVAL.stmt = &ast.PrintStmt{Args: yyDollar[3].exprs}
 		}
 	case 32:
-		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:185
+		yyDollar = yyS[yypt-4 : yypt+1]
+//line parser.y:219
 		{
-			yyVAL.expr = &ast.BinaryExpr{Op: "+", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+			yyVAL.stmt = &ast.ExprStmt{Expr: &ast.CallExpr{Name: yyDollar[1].str, Args: yyDollar[3].exprs}}
 		}
 	case 33:
-		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:189
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:223
 		{
-			yyVAL.expr = &ast.BinaryExpr{Op: "-", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+			yyVAL.stmt = yyDollar[1].stmt
 		}
 	case 34:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:193
+//line parser.y:227
 		{
-			yyVAL.expr = &ast.BinaryExpr{Op: "*", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+			yyVAL.stmt = &ast.WhileStmt{Cond: yyDollar[2].expr, Body: yyDollar[3].stmts}
 		}
 	case 35:
-		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:197
+		yyDollar = yyS[yypt-7 : yypt+1]
+//line parser.y:231
 		{
-			yyVAL.expr = &ast.BinaryExpr{Op: "/", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+			yyVAL.stmt = &ast.ForRangeStmt{Var: yyDollar[2].str, Start: yyDollar[4].expr, End: yyDollar[6].expr, Body: yyDollar[7].stmts}
 		}
 	case 36:
-		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:201
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:235
 		{
-			yyVAL.expr = &ast.BinaryExpr{Op: "%", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+			yyVAL.stmt = &ast.BreakStmt{}
 		}
 	case 37:
-		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:205
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:239
 		{
-			yyVAL.expr = &ast.BinaryExpr{Op: "==", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+			yyVAL.stmt = &ast.ContinueStmt{}
 		}
 	case 38:
-		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:209
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:243
 		{
-			yyVAL.expr = &ast.BinaryExpr{Op: "!=", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+			yyVAL.stmt = &ast.ReturnStmt{}
 		}
 	case 39:
-		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:213
+		yyDollar = yyS[yypt-2 : yypt+1]
+//line parser.y:247
 		{
-			yyVAL.expr = &ast.BinaryExpr{Op: "<", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+			yyVAL.stmt = &ast.ReturnStmt{Value: yyDollar[2].expr}
 		}
 	case 40:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:217
+//line parser.y:254
+		{
+			yyVAL.stmt = &ast.IfStmt{Cond: yyDollar[2].expr, Then: yyDollar[3].stmts}
+		}
+	case 41:
+		yyDollar = yyS[yypt-5 : yypt+1]
+//line parser.y:258
+		{
+			yyVAL.stmt = &ast.IfStmt{Cond: yyDollar[2].expr, Then: yyDollar[3].stmts, Else: yyDollar[5].stmts}
+		}
+	case 42:
+		yyDollar = yyS[yypt-5 : yypt+1]
+//line parser.y:262
+		{
+			yyVAL.stmt = &ast.IfStmt{Cond: yyDollar[2].expr, Then: yyDollar[3].stmts, Else: []ast.Statement{yyDollar[5].stmt}}
+		}
+	case 43:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:269
+		{
+			yyVAL.typ = &ast.TypeSpec{Name: yyDollar[1].str, Nullable: false}
+		}
+	case 44:
+		yyDollar = yyS[yypt-2 : yypt+1]
+//line parser.y:273
+		{
+			yyVAL.typ = &ast.TypeSpec{Name: yyDollar[1].str, Nullable: true}
+		}
+	case 45:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:279
+		{
+			yyVAL.str = "int"
+		}
+	case 46:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:280
+		{
+			yyVAL.str = "float"
+		}
+	case 47:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:281
+		{
+			yyVAL.str = "string"
+		}
+	case 48:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:282
+		{
+			yyVAL.str = "bool"
+		}
+	case 49:
+		yyDollar = yyS[yypt-0 : yypt+1]
+//line parser.y:287
+		{
+			yyVAL.exprs = nil
+		}
+	case 50:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:291
+		{
+			yyVAL.exprs = yyDollar[1].exprs
+		}
+	case 51:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:298
+		{
+			yyVAL.exprs = []ast.Expression{yyDollar[1].expr}
+		}
+	case 52:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:302
+		{
+			yyVAL.exprs = append(yyDollar[1].exprs, yyDollar[3].expr)
+		}
+	case 53:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:309
+		{
+			yyVAL.expr = &ast.IntLit{Raw: yyDollar[1].str}
+		}
+	case 54:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:313
+		{
+			yyVAL.expr = &ast.FloatLit{Raw: yyDollar[1].str}
+		}
+	case 55:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:317
+		{
+			yyVAL.expr = &ast.StringLit{Value: yyDollar[1].str}
+		}
+	case 56:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:321
+		{
+			yyVAL.expr = &ast.BoolLit{Value: true}
+		}
+	case 57:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:325
+		{
+			yyVAL.expr = &ast.BoolLit{Value: false}
+		}
+	case 58:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:329
+		{
+			yyVAL.expr = &ast.NullLit{}
+		}
+	case 59:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line parser.y:333
+		{
+			yyVAL.expr = &ast.Ident{Name: yyDollar[1].str}
+		}
+	case 60:
+		yyDollar = yyS[yypt-4 : yypt+1]
+//line parser.y:337
+		{
+			yyVAL.expr = &ast.CallExpr{Name: yyDollar[1].str, Args: yyDollar[3].exprs}
+		}
+	case 61:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:341
+		{
+			yyVAL.expr = yyDollar[2].expr
+		}
+	case 62:
+		yyDollar = yyS[yypt-2 : yypt+1]
+//line parser.y:345
+		{
+			yyVAL.expr = &ast.UnaryExpr{Op: "-", Expr: yyDollar[2].expr}
+		}
+	case 63:
+		yyDollar = yyS[yypt-2 : yypt+1]
+//line parser.y:349
+		{
+			yyVAL.expr = &ast.UnaryExpr{Op: "!", Expr: yyDollar[2].expr}
+		}
+	case 64:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:353
+		{
+			yyVAL.expr = &ast.BinaryExpr{Op: "+", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+		}
+	case 65:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:357
+		{
+			yyVAL.expr = &ast.BinaryExpr{Op: "-", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+		}
+	case 66:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:361
+		{
+			yyVAL.expr = &ast.BinaryExpr{Op: "*", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+		}
+	case 67:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:365
+		{
+			yyVAL.expr = &ast.BinaryExpr{Op: "/", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+		}
+	case 68:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:369
+		{
+			yyVAL.expr = &ast.BinaryExpr{Op: "%", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+		}
+	case 69:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:373
+		{
+			yyVAL.expr = &ast.BinaryExpr{Op: "==", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+		}
+	case 70:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:377
+		{
+			yyVAL.expr = &ast.BinaryExpr{Op: "!=", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+		}
+	case 71:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:381
+		{
+			yyVAL.expr = &ast.BinaryExpr{Op: "<", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
+		}
+	case 72:
+		yyDollar = yyS[yypt-3 : yypt+1]
+//line parser.y:385
 		{
 			yyVAL.expr = &ast.BinaryExpr{Op: "<=", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
 		}
-	case 41:
+	case 73:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:221
+//line parser.y:389
 		{
 			yyVAL.expr = &ast.BinaryExpr{Op: ">", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
 		}
-	case 42:
+	case 74:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:225
+//line parser.y:393
 		{
 			yyVAL.expr = &ast.BinaryExpr{Op: ">=", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
 		}
-	case 43:
+	case 75:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:229
+//line parser.y:397
 		{
 			yyVAL.expr = &ast.BinaryExpr{Op: "&&", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
 		}
-	case 44:
+	case 76:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line parser.y:233
+//line parser.y:401
 		{
 			yyVAL.expr = &ast.BinaryExpr{Op: "||", Left: yyDollar[1].expr, Right: yyDollar[3].expr}
 		}

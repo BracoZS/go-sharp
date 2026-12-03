@@ -90,12 +90,76 @@ print(maybe == null)
 	}
 }
 
+func TestPhase2ControlFlowAndFunctions(t *testing.T) {
+	src := `
+fun int sumar(int a, b) {
+	return a + b
+}
+
+fun clasificar(int edad) {
+	if edad < 13 {
+		print("child")
+	} else if edad < 18 {
+		print("teen")
+	} else {
+		print("adult")
+	}
+}
+
+print(sumar(10, 15))
+clasificar(10)
+clasificar(16)
+clasificar(30)
+
+var suma = 0
+for i in 0..5 {
+	if i == 2 { continue }
+	suma = suma + i
+}
+print(suma)
+
+var counter = 0
+while true {
+	counter = counter + 1
+	if counter > 4 {break}
+}
+print(counter)
+`
+	_, out := runTranspiled(t, src)
+	want := "25\nchild\nteen\nadult\n8\n5"
+	if out != want {
+		t.Fatalf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}
+
+func TestPhase2ExplicitMainAndNullableReturn(t *testing.T) {
+	src := `
+fun string? findName(bool ok) {
+	if ok {
+		return "Diego"
+	}
+	return null
+}
+
+fun main() {
+	var a = findName(true)
+	var b = findName(false)
+	print(a != null, b == null)
+}
+`
+	_, out := runTranspiled(t, src)
+	if out != "true true" {
+		t.Fatalf("expected %q, got %q", "true true", out)
+	}
+}
+
 func TestTranspileSyntaxErrors(t *testing.T) {
 	cases := []string{
 		`print("unterminated`,
 		`/* unterminated block comment`,
 		`var = 10`,
 		`int 123 = 4`,
+		`fun bad(a, b) { return }`,
 	}
 	for _, src := range cases {
 		if _, err := transpiler.Transpile(src); err == nil {

@@ -1,0 +1,35 @@
+// Fase 2: control de flujo y funciones
+
+fun int sumar(int a, b) {
+    return a + b
+}
+
+fun clasificarEdad(int edad) {
+    if edad < 13 {
+        print("niño")
+    } else if edad < 18 {
+        print("adolescente")
+    } else {
+        print("adulto")
+    }
+}
+
+print("sumar(7, 5) =", sumar(7, 5))
+clasificarEdad(10)
+clasificarEdad(16)
+clasificarEdad(28)
+
+// for con rango 0..5
+var total = 0
+for i in 0..5 {
+    total = total + i
+}
+print("suma 0..5 =", total)
+
+// while con break en una sola línea
+var counter = 0
+while true {
+    counter = counter + 1
+    if counter > 4 { break }
+}
+print("counter final =", counter)

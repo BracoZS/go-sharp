@@ -10,31 +10,38 @@ import (
 %}
 
 %union {
-	str   string
-	prog  *ast.Program
-	stmts []ast.Statement
-	stmt  ast.Statement
-	expr  ast.Expression
-	exprs []ast.Expression
-	typ   *ast.TypeSpec
+	str    string
+	prog   *ast.Program
+	stmts  []ast.Statement
+	stmt   ast.Statement
+	expr   ast.Expression
+	exprs  []ast.Expression
+	typ    *ast.TypeSpec
+	fn     *ast.FuncDecl
+	params []ast.Param
+	param  ast.Param
 }
 
 %token SEMI
 %token VAR CONST PRINT TRUE FALSE NULL
 %token TYPE_INT TYPE_FLOAT TYPE_STRING TYPE_BOOL
+%token IF ELSE FOR IN WHILE BREAK CONTINUE FUN RETURN
 %token ASSIGN PLUS MINUS STAR SLASH MOD BANG
-%token EQ NEQ LT LTE GT GTE AND OR
-%token LPAREN RPAREN COMMA QUESTION
+%token EQ NEQ LT LTE GT GTE AND OR DOTDOT
+%token LPAREN RPAREN LBRACE RBRACE COMMA QUESTION
 
 %token <str> IDENT INT FLOAT STRING
 
-%type <prog>  program
-%type <stmts> stmts
-%type <stmt>  stmt
-%type <expr>  expr
-%type <exprs> arg_list arg_list_opt
-%type <typ>   type_spec
-%type <str>   base_type
+%type <prog>   program top_list top_seq
+%type <stmts>  block stmt_list stmt_seq
+%type <stmt>   stmt if_stmt
+%type <expr>   expr
+%type <exprs>  arg_list arg_list_opt
+%type <typ>    type_spec
+%type <str>    base_type
+%type <fn>     func_decl
+%type <params> param_list param_list_opt
+%type <param>  param
 
 %left OR
 %left AND
@@ -47,25 +54,135 @@ import (
 %%
 
 program
-	: stmts
+	: top_list
 		{
-			$$ = &ast.Program{Statements: $1}
+			$$ = $1
 			yylex.(*lexerAdapter).result = $$
 		}
 	;
 
-stmts
+semis
+	: SEMI
+	| semis SEMI
+	;
+
+opt_semis
+	: /* empty */
+	| semis
+	;
+
+top_list
+	: opt_semis
+		{
+			$$ = &ast.Program{}
+		}
+	| opt_semis top_seq opt_semis
+		{
+			$$ = $2
+		}
+	;
+
+top_seq
+	: func_decl
+		{
+			$$ = &ast.Program{Functions: []*ast.FuncDecl{$1}}
+		}
+	| stmt
+		{
+			$$ = &ast.Program{Statements: []ast.Statement{$1}}
+		}
+	| top_seq semis func_decl
+		{
+			$1.Functions = append($1.Functions, $3)
+			$$ = $1
+		}
+	| top_seq semis stmt
+		{
+			$1.Statements = append($1.Statements, $3)
+			$$ = $1
+		}
+	;
+
+func_decl
+	: FUN IDENT LPAREN param_list_opt RPAREN block
+		{
+			params, err := resolveParams($4)
+			if err != nil {
+				yylex.Error(err.Error())
+				return 1
+			}
+			$$ = &ast.FuncDecl{Name: $2, Params: params, Body: $6}
+		}
+	| FUN type_spec IDENT LPAREN param_list_opt RPAREN block
+		{
+			params, err := resolveParams($5)
+			if err != nil {
+				yylex.Error(err.Error())
+				return 1
+			}
+			$$ = &ast.FuncDecl{Name: $3, ReturnType: $2, Params: params, Body: $7}
+		}
+	;
+
+param_list_opt
 	: /* empty */
 		{
 			$$ = nil
 		}
-	| stmts stmt SEMI
-		{
-			$$ = append($1, $2)
-		}
-	| stmts SEMI
+	| param_list
 		{
 			$$ = $1
+		}
+	;
+
+param_list
+	: param
+		{
+			$$ = []ast.Param{$1}
+		}
+	| param_list COMMA param
+		{
+			$$ = append($1, $3)
+		}
+	;
+
+param
+	: type_spec IDENT
+		{
+			$$ = ast.Param{Name: $2, Type: $1}
+		}
+	| IDENT
+		{
+			$$ = ast.Param{Name: $1}
+		}
+	;
+
+block
+	: LBRACE stmt_list RBRACE
+		{
+			$$ = $2
+		}
+	;
+
+stmt_list
+	: opt_semis
+		{
+			$$ = nil
+		}
+	| opt_semis stmt_seq opt_semis
+		{
+			$$ = $2
+		}
+	;
+
+stmt_seq
+	: stmt
+		{
+			$$ = []ast.Statement{$1}
+		}
+	| stmt_seq semis stmt
+		{
+			$$ = append($1, $3)
 		}
 	;
 
@@ -97,6 +214,53 @@ stmt
 	| PRINT LPAREN arg_list_opt RPAREN
 		{
 			$$ = &ast.PrintStmt{Args: $3}
+		}
+	| IDENT LPAREN arg_list_opt RPAREN
+		{
+			$$ = &ast.ExprStmt{Expr: &ast.CallExpr{Name: $1, Args: $3}}
+		}
+	| if_stmt
+		{
+			$$ = $1
+		}
+	| WHILE expr block
+		{
+			$$ = &ast.WhileStmt{Cond: $2, Body: $3}
+		}
+	| FOR IDENT IN expr DOTDOT expr block
+		{
+			$$ = &ast.ForRangeStmt{Var: $2, Start: $4, End: $6, Body: $7}
+		}
+	| BREAK
+		{
+			$$ = &ast.BreakStmt{}
+		}
+	| CONTINUE
+		{
+			$$ = &ast.ContinueStmt{}
+		}
+	| RETURN
+		{
+			$$ = &ast.ReturnStmt{}
+		}
+	| RETURN expr
+		{
+			$$ = &ast.ReturnStmt{Value: $2}
+		}
+	;
+
+if_stmt
+	: IF expr block
+		{
+			$$ = &ast.IfStmt{Cond: $2, Then: $3}
+		}
+	| IF expr block ELSE block
+		{
+			$$ = &ast.IfStmt{Cond: $2, Then: $3, Else: $5}
+		}
+	| IF expr block ELSE if_stmt
+		{
+			$$ = &ast.IfStmt{Cond: $2, Then: $3, Else: []ast.Statement{$5}}
 		}
 	;
 
@@ -169,6 +333,10 @@ expr
 		{
 			$$ = &ast.Ident{Name: $1}
 		}
+	| IDENT LPAREN arg_list_opt RPAREN
+		{
+			$$ = &ast.CallExpr{Name: $1, Args: $3}
+		}
 	| LPAREN expr RPAREN
 		{
 			$$ = $2
@@ -237,6 +405,21 @@ expr
 
 %%
 
+func resolveParams(params []ast.Param) ([]ast.Param, error) {
+	var lastType *ast.TypeSpec
+	for i := range params {
+		if params[i].Type != nil {
+			lastType = params[i].Type
+			continue
+		}
+		if lastType == nil {
+			return nil, fmt.Errorf("parameter %q is missing a type", params[i].Name)
+		}
+		params[i].Type = lastType
+	}
+	return params, nil
+}
+
 type lexerAdapter struct {
 	l      *lexer.Lexer
 	last   lexer.Token
@@ -273,6 +456,24 @@ func (a *lexerAdapter) Lex(lval *yySymType) int {
 		return TYPE_STRING
 	case lexer.TokenTypeBool:
 		return TYPE_BOOL
+	case lexer.TokenIf:
+		return IF
+	case lexer.TokenElse:
+		return ELSE
+	case lexer.TokenFor:
+		return FOR
+	case lexer.TokenIn:
+		return IN
+	case lexer.TokenWhile:
+		return WHILE
+	case lexer.TokenBreak:
+		return BREAK
+	case lexer.TokenContinue:
+		return CONTINUE
+	case lexer.TokenFun:
+		return FUN
+	case lexer.TokenReturn:
+		return RETURN
 	case lexer.TokenAssign:
 		return ASSIGN
 	case lexer.TokenPlus:
@@ -303,10 +504,16 @@ func (a *lexerAdapter) Lex(lval *yySymType) int {
 		return AND
 	case lexer.TokenOr:
 		return OR
+	case lexer.TokenDotDot:
+		return DOTDOT
 	case lexer.TokenLParen:
 		return LPAREN
 	case lexer.TokenRParen:
 		return RPAREN
+	case lexer.TokenLBrace:
+		return LBRACE
+	case lexer.TokenRBrace:
+		return RBRACE
 	case lexer.TokenComma:
 		return COMMA
 	case lexer.TokenQuestion:

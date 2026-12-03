@@ -1,13 +1,13 @@
 .PHONY: generate build test clean run-example
 
 generate:
-	go generate ./...
+	go generate ./internal/...
 
 build: generate
 	go build -o gos ./cmd/gos
 
 test: generate
-	go test -v ./...
+	go test -v ./cmd/... ./internal/...
 
 run-example: build
 	./gos run examples/hello.gos

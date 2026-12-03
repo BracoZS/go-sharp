@@ -32,6 +32,15 @@ const (
 	TokenTypeFloat
 	TokenTypeString
 	TokenTypeBool
+	TokenIf
+	TokenElse
+	TokenFor
+	TokenIn
+	TokenWhile
+	TokenBreak
+	TokenContinue
+	TokenFun
+	TokenReturn
 
 	// Operators
 	TokenAssign // =
@@ -49,25 +58,37 @@ const (
 	TokenGte    // >=
 	TokenAnd    // &&
 	TokenOr     // ||
+	TokenDotDot // ..
 
 	// Delimiters
 	TokenLParen   // (
 	TokenRParen   // )
+	TokenLBrace   // {
+	TokenRBrace   // }
 	TokenComma    // ,
 	TokenQuestion // ?
 )
 
 var keywords = map[string]TokenKind{
-	"var":    TokenVar,
-	"const":  TokenConst,
-	"print":  TokenPrint,
-	"true":   TokenTrue,
-	"false":  TokenFalse,
-	"null":   TokenNull,
-	"int":    TokenTypeInt,
-	"float":  TokenTypeFloat,
-	"string": TokenTypeString,
-	"bool":   TokenTypeBool,
+	"var":      TokenVar,
+	"const":    TokenConst,
+	"print":    TokenPrint,
+	"true":     TokenTrue,
+	"false":    TokenFalse,
+	"null":     TokenNull,
+	"int":      TokenTypeInt,
+	"float":    TokenTypeFloat,
+	"string":   TokenTypeString,
+	"bool":     TokenTypeBool,
+	"if":       TokenIf,
+	"else":     TokenElse,
+	"for":      TokenFor,
+	"in":       TokenIn,
+	"while":    TokenWhile,
+	"break":    TokenBreak,
+	"continue": TokenContinue,
+	"fun":      TokenFun,
+	"return":   TokenReturn,
 }
 
 // Position tracks 1-based line and column numbers for error reporting.
@@ -163,7 +184,9 @@ func (l *Lexer) NextToken() Token {
 func canEndStatement(k TokenKind) bool {
 	switch k {
 	case TokenIdent, TokenInt, TokenFloat, TokenString,
-		TokenTrue, TokenFalse, TokenNull, TokenRParen:
+		TokenTrue, TokenFalse, TokenNull,
+		TokenRParen, TokenRBrace,
+		TokenBreak, TokenContinue, TokenReturn:
 		return true
 	default:
 		return false
@@ -183,12 +206,25 @@ func (l *Lexer) scanToken(pos Position) Token {
 	case ')':
 		l.advance()
 		return Token{Kind: TokenRParen, Literal: ")", Pos: pos}
+	case '{':
+		l.advance()
+		return Token{Kind: TokenLBrace, Literal: "{", Pos: pos}
+	case '}':
+		l.advance()
+		return Token{Kind: TokenRBrace, Literal: "}", Pos: pos}
 	case ',':
 		l.advance()
 		return Token{Kind: TokenComma, Literal: ",", Pos: pos}
 	case '?':
 		l.advance()
 		return Token{Kind: TokenQuestion, Literal: "?", Pos: pos}
+	case '.':
+		l.advance()
+		if l.offset < len(l.src) && l.peek() == '.' {
+			l.advance()
+			return Token{Kind: TokenDotDot, Literal: "..", Pos: pos}
+		}
+		return Token{Kind: TokenIllegal, Literal: "unexpected character '.'", Pos: pos}
 	case '+':
 		l.advance()
 		return Token{Kind: TokenPlus, Literal: "+", Pos: pos}
@@ -303,7 +339,7 @@ func (l *Lexer) scanNumber(pos Position) Token {
 		l.advance()
 	}
 
-	// Only consume '.' as decimal point if followed by a digit (keeps 0..10 range syntax clean for Phase 2).
+	// Only consume '.' as decimal point if followed by a digit (keeps 0..10 range syntax clean).
 	if l.offset < len(l.src) && l.peek() == '.' && unicode.IsDigit(l.peekNext()) {
 		isFloat = true
 		l.advance() // '.'
