@@ -4,18 +4,4 @@
    puedes escribir con o sin ';' al final de cada línea.
 */
 
-var someVar = 10
-string myString = "hello friend";
-const pi = 3.14
-
-string? name
-print("name inicial es null:", name == null)
-
-name = "Diego"
-print("name ahora es null:", name == null)
-
-int resultado = (someVar + 5) * 2
-bool esMayor = resultado > 20 && !false
-
-print(myString)
-print("resultado =", resultado, "pi =", pi, "esMayor =", esMayor)
+var

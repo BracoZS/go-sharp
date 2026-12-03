@@ -1,0 +1,26 @@
+
+// mi lenguaje!
+
+/*
+    ¡Este es mi nuevo lenguaje de programación!
+*/
+
+var nombre = "bracozs";
+const grupo = "bracotes"
+
+int currentYear = 2025;
+currentYear = 2026;
+
+string? additionalUsers
+
+
+print("hola soy " + nombre + "!");
+print(nombre + " está en " + grupo)
+
+print("año de creación:", currentYear)
+
+if additionalUsers == null {
+    additionalUsers = "None yet :)"
+}
+
+print("usuarios adicionales:", additionalUsers)

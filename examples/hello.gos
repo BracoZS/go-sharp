@@ -1,2 +1,24 @@
-// Ejemplo descartable para verificar el pipeline .gos -> .go -> ejecución
-print("hola mundo")
+const max = 5
+string? usuario
+
+fun int doble(int n) {
+    return n * 2
+}
+
+if usuario == null {
+    usuario = "Diego"
+}
+print("Hola,", usuario)
+
+var suma = 0
+for i in 1..max {
+    suma = suma + doble(i)
+}
+print("Suma de dobles:", suma)
+
+var c = 0
+while true {
+    c = c + 1
+    if c == 3 { break }
+}
+print("Contador:", c)
