@@ -144,12 +144,30 @@ fun string? findName(bool ok) {
 fun main() {
 	var a = findName(true)
 	var b = findName(false)
-	print(a != null, b == null)
+	print("a:", a, "b:", b)
+	print("direct:", findName(true), findName(false))
 }
 `
 	_, out := runTranspiled(t, src)
-	if out != "true true" {
-		t.Fatalf("expected %q, got %q", "true true", out)
+	want := "a: Diego b: null\ndirect: Diego null"
+	if out != want {
+		t.Fatalf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}
+
+func TestPrintNullableVariableAfterIfAssignment(t *testing.T) {
+	src := `
+string? usuario
+print("Antes:", usuario)
+if usuario == null {
+	usuario = "Diego"
+}
+print("Hola,", usuario)
+`
+	_, out := runTranspiled(t, src)
+	want := "Antes: null\nHola, Diego"
+	if out != want {
+		t.Fatalf("expected:\n%s\ngot:\n%s", want, out)
 	}
 }
 

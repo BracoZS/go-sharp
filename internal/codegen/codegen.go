@@ -13,7 +13,9 @@ import (
 type generator struct {
 	usesFmt     bool
 	usesPtr     bool
+	usesVal     bool
 	scopes      []map[string]bool
+	funcReturns map[string]*ast.TypeSpec
 	currentRet  *ast.TypeSpec
 	decls       bytes.Buffer
 	mainBody    bytes.Buffer
@@ -21,13 +23,18 @@ type generator struct {
 
 // Generate converts an AST Program into formatted Go source code.
 func Generate(prog *ast.Program) (string, error) {
-	g := &generator{}
+	g := &generator{
+		funcReturns: make(map[string]*ast.TypeSpec, len(prog.Functions)),
+	}
 
 	hasMainFunc := false
 	for _, fn := range prog.Functions {
 		if fn.Name == "main" {
 			hasMainFunc = true
 		}
+		g.funcReturns[fn.Name] = fn.ReturnType
+	}
+	for _, fn := range prog.Functions {
 		if err := g.genFunc(fn); err != nil {
 			return "", err
 		}
@@ -54,6 +61,9 @@ func Generate(prog *ast.Program) (string, error) {
 	}
 	if g.usesPtr {
 		out.WriteString("func _gosPtr[T any](v T) *T { return &v }\n\n")
+	}
+	if g.usesVal {
+		out.WriteString("func _gosVal[T any](p *T) any {\n\tif p == nil {\n\t\treturn \"null\"\n\t}\n\treturn *p\n}\n\n")
 	}
 	out.Write(g.decls.Bytes())
 	if !hasMainFunc {
@@ -138,7 +148,7 @@ func (g *generator) genStmt(buf *bytes.Buffer, stmt ast.Statement, indent int) e
 
 	switch s := stmt.(type) {
 	case *ast.VarDecl:
-		if s.Type != nil && s.Type.Nullable {
+		if (s.Type != nil && s.Type.Nullable) || (s.Type == nil && g.isNullableExpr(s.Value)) {
 			g.setNullable(s.Name)
 		}
 
@@ -196,7 +206,7 @@ func (g *generator) genStmt(buf *bytes.Buffer, stmt ast.Statement, indent int) e
 		g.usesFmt = true
 		args := make([]string, 0, len(s.Args))
 		for _, arg := range s.Args {
-			code, err := g.genExpr(arg)
+			code, err := g.genPrintArg(arg)
 			if err != nil {
 				return err
 			}
@@ -327,6 +337,33 @@ func (g *generator) genIf(buf *bytes.Buffer, s *ast.IfStmt, indent int, isElseIf
 	return nil
 }
 
+func (g *generator) isNullableExpr(expr ast.Expression) bool {
+	switch e := expr.(type) {
+	case *ast.Ident:
+		return g.isNullable(e.Name)
+	case *ast.CallExpr:
+		ret := g.funcReturns[e.Name]
+		return ret != nil && ret.Nullable
+	default:
+		return false
+	}
+}
+
+func (g *generator) genPrintArg(expr ast.Expression) (string, error) {
+	if _, isNull := expr.(*ast.NullLit); isNull {
+		return `"null"`, nil
+	}
+	code, err := g.genExpr(expr)
+	if err != nil {
+		return "", err
+	}
+	if g.isNullableExpr(expr) {
+		g.usesVal = true
+		return fmt.Sprintf("_gosVal(%s)", code), nil
+	}
+	return code, nil
+}
+
 func (g *generator) genAssignedExpr(expr ast.Expression, targetNullable bool) (string, error) {
 	val, err := g.genExpr(expr)
 	if err != nil {
@@ -338,7 +375,7 @@ func (g *generator) genAssignedExpr(expr ast.Expression, targetNullable bool) (s
 	if _, isNull := expr.(*ast.NullLit); isNull {
 		return val, nil
 	}
-	if id, isIdent := expr.(*ast.Ident); isIdent && g.isNullable(id.Name) {
+	if g.isNullableExpr(expr) {
 		return val, nil
 	}
 	g.usesPtr = true
