@@ -10,20 +10,14 @@ import (
 	"github.com/BracoZS/go-sharp/internal/transpiler"
 )
 
-func TestTranspileHelloWorld(t *testing.T) {
-	src := `// smoke test
-print("hola mundo")
-`
+func runTranspiled(t *testing.T, src string) (string, string) {
+	t.Helper()
+
 	goCode, err := transpiler.Transpile(src)
 	if err != nil {
 		t.Fatalf("Transpile failed: %v", err)
 	}
 
-	if !strings.Contains(goCode, `fmt.Println("hola mundo")`) {
-		t.Fatalf("unexpected generated Go code:\n%s", goCode)
-	}
-
-	// Verify the generated Go code compiles and produces expected stdout.
 	tmpDir := t.TempDir()
 	goFile := filepath.Join(tmpDir, "main.go")
 	if err := os.WriteFile(goFile, []byte(goCode), 0o644); err != nil {
@@ -33,17 +27,79 @@ print("hola mundo")
 	cmd := exec.Command("go", "run", goFile)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("go run failed: %v\noutput:\n%s", err, string(out))
+		t.Fatalf("go run failed: %v\ngenerated Go:\n%s\noutput:\n%s", err, goCode, string(out))
 	}
 
-	got := strings.TrimSpace(string(out))
-	if got != "hola mundo" {
-		t.Fatalf("expected output %q, got %q", "hola mundo", got)
+	return goCode, strings.TrimSpace(string(out))
+}
+
+func TestTranspileHelloWorld(t *testing.T) {
+	src := `// smoke test
+print("hola mundo")
+`
+	goCode, out := runTranspiled(t, src)
+	if !strings.Contains(goCode, `fmt.Println("hola mundo")`) {
+		t.Fatalf("unexpected generated Go code:\n%s", goCode)
+	}
+	if out != "hola mundo" {
+		t.Fatalf("expected %q, got %q", "hola mundo", out)
 	}
 }
 
-func TestTranspileSyntaxError(t *testing.T) {
-	if _, err := transpiler.Transpile(`print("unterminated`); err == nil {
-		t.Fatal("expected error for unterminated string, got nil")
+func TestPhase1VariablesConstsExpressionsAndNullables(t *testing.T) {
+	src := `/* comentario
+   multilínea */
+var someVar = 10
+string myString = "hello friend";
+const pi = 3.14
+string? name;
+print(name == null)
+name = "Diego"
+print(name == null)
+int calc = (someVar + 5) * 2 - 4 / 2
+bool ok = calc == 28 && !false && (10 < 20 || false)
+print(myString, calc, pi, ok)
+`
+	_, out := runTranspiled(t, src)
+	want := "true\nfalse\nhello friend 28 3.14 true"
+	if out != want {
+		t.Fatalf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}
+
+func TestPhase1OptionalSemicolonNoTrailingNewline(t *testing.T) {
+	_, out := runTranspiled(t, `var x = 42; print(x)`)
+	if out != "42" {
+		t.Fatalf("expected %q, got %q", "42", out)
+	}
+}
+
+func TestPhase1UnaryAndNullableInit(t *testing.T) {
+	src := `
+int neg = -5
+bool inv = !true
+int? maybe = 99
+print(neg, inv, maybe != null)
+maybe = null
+print(maybe == null)
+`
+	_, out := runTranspiled(t, src)
+	want := "-5 false true\ntrue"
+	if out != want {
+		t.Fatalf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}
+
+func TestTranspileSyntaxErrors(t *testing.T) {
+	cases := []string{
+		`print("unterminated`,
+		`/* unterminated block comment`,
+		`var = 10`,
+		`int 123 = 4`,
+	}
+	for _, src := range cases {
+		if _, err := transpiler.Transpile(src); err == nil {
+			t.Errorf("expected error for %q, got nil", src)
+		}
 	}
 }

@@ -13,11 +13,62 @@ type TokenKind int
 const (
 	TokenEOF TokenKind = iota
 	TokenIllegal
-	TokenPrint
+	TokenSemi
+
+	// Identifiers and literals
+	TokenIdent
+	TokenInt
+	TokenFloat
 	TokenString
-	TokenLParen
-	TokenRParen
+
+	// Keywords
+	TokenVar
+	TokenConst
+	TokenPrint
+	TokenTrue
+	TokenFalse
+	TokenNull
+	TokenTypeInt
+	TokenTypeFloat
+	TokenTypeString
+	TokenTypeBool
+
+	// Operators
+	TokenAssign // =
+	TokenPlus   // +
+	TokenMinus  // -
+	TokenStar   // *
+	TokenSlash  // /
+	TokenMod    // %
+	TokenBang   // !
+	TokenEq     // ==
+	TokenNeq    // !=
+	TokenLt     // <
+	TokenLte    // <=
+	TokenGt     // >
+	TokenGte    // >=
+	TokenAnd    // &&
+	TokenOr     // ||
+
+	// Delimiters
+	TokenLParen   // (
+	TokenRParen   // )
+	TokenComma    // ,
+	TokenQuestion // ?
 )
+
+var keywords = map[string]TokenKind{
+	"var":    TokenVar,
+	"const":  TokenConst,
+	"print":  TokenPrint,
+	"true":   TokenTrue,
+	"false":  TokenFalse,
+	"null":   TokenNull,
+	"int":    TokenTypeInt,
+	"float":  TokenTypeFloat,
+	"string": TokenTypeString,
+	"bool":   TokenTypeBool,
+}
 
 // Position tracks 1-based line and column numbers for error reporting.
 type Position struct {
@@ -32,12 +83,13 @@ type Token struct {
 	Pos     Position
 }
 
-// Lexer scans .gos source code into tokens.
+// Lexer scans .gos source code into tokens, with Go-style automatic semicolon insertion.
 type Lexer struct {
-	src    string
-	offset int
-	line   int
-	col    int
+	src        string
+	offset     int
+	line       int
+	col        int
+	insertSemi bool
 }
 
 // New creates a new Lexer for the given source code.
@@ -51,25 +103,156 @@ func New(src string) *Lexer {
 
 // NextToken returns the next token from the input.
 func (l *Lexer) NextToken() Token {
-	l.skipWhitespaceAndComments()
+	for l.offset < len(l.src) {
+		r := l.peek()
+
+		if r == '\n' {
+			pos := Position{Line: l.line, Column: l.col}
+			l.advance()
+			if l.insertSemi {
+				l.insertSemi = false
+				return Token{Kind: TokenSemi, Literal: ";", Pos: pos}
+			}
+			continue
+		}
+
+		if r == ' ' || r == '\t' || r == '\r' {
+			l.advance()
+			continue
+		}
+
+		// Line comment: // ...
+		if r == '/' && l.peekNext() == '/' {
+			for l.offset < len(l.src) && l.peek() != '\n' {
+				l.advance()
+			}
+			continue
+		}
+
+		// Block comment: /* ... */
+		if r == '/' && l.peekNext() == '*' {
+			pos := Position{Line: l.line, Column: l.col}
+			if !l.skipBlockComment() {
+				l.insertSemi = false
+				return Token{
+					Kind:    TokenIllegal,
+					Literal: "unterminated block comment",
+					Pos:     pos,
+				}
+			}
+			continue
+		}
+
+		break
+	}
 
 	pos := Position{Line: l.line, Column: l.col}
 	if l.offset >= len(l.src) {
+		if l.insertSemi {
+			l.insertSemi = false
+			return Token{Kind: TokenSemi, Literal: ";", Pos: pos}
+		}
 		return Token{Kind: TokenEOF, Pos: pos}
 	}
 
+	tok := l.scanToken(pos)
+	l.insertSemi = canEndStatement(tok.Kind)
+	return tok
+}
+
+func canEndStatement(k TokenKind) bool {
+	switch k {
+	case TokenIdent, TokenInt, TokenFloat, TokenString,
+		TokenTrue, TokenFalse, TokenNull, TokenRParen:
+		return true
+	default:
+		return false
+	}
+}
+
+func (l *Lexer) scanToken(pos Position) Token {
 	r := l.peek()
+
 	switch r {
+	case ';':
+		l.advance()
+		return Token{Kind: TokenSemi, Literal: ";", Pos: pos}
 	case '(':
 		l.advance()
 		return Token{Kind: TokenLParen, Literal: "(", Pos: pos}
 	case ')':
 		l.advance()
 		return Token{Kind: TokenRParen, Literal: ")", Pos: pos}
+	case ',':
+		l.advance()
+		return Token{Kind: TokenComma, Literal: ",", Pos: pos}
+	case '?':
+		l.advance()
+		return Token{Kind: TokenQuestion, Literal: "?", Pos: pos}
+	case '+':
+		l.advance()
+		return Token{Kind: TokenPlus, Literal: "+", Pos: pos}
+	case '-':
+		l.advance()
+		return Token{Kind: TokenMinus, Literal: "-", Pos: pos}
+	case '*':
+		l.advance()
+		return Token{Kind: TokenStar, Literal: "*", Pos: pos}
+	case '/':
+		l.advance()
+		return Token{Kind: TokenSlash, Literal: "/", Pos: pos}
+	case '%':
+		l.advance()
+		return Token{Kind: TokenMod, Literal: "%", Pos: pos}
+	case '=':
+		l.advance()
+		if l.offset < len(l.src) && l.peek() == '=' {
+			l.advance()
+			return Token{Kind: TokenEq, Literal: "==", Pos: pos}
+		}
+		return Token{Kind: TokenAssign, Literal: "=", Pos: pos}
+	case '!':
+		l.advance()
+		if l.offset < len(l.src) && l.peek() == '=' {
+			l.advance()
+			return Token{Kind: TokenNeq, Literal: "!=", Pos: pos}
+		}
+		return Token{Kind: TokenBang, Literal: "!", Pos: pos}
+	case '<':
+		l.advance()
+		if l.offset < len(l.src) && l.peek() == '=' {
+			l.advance()
+			return Token{Kind: TokenLte, Literal: "<=", Pos: pos}
+		}
+		return Token{Kind: TokenLt, Literal: "<", Pos: pos}
+	case '>':
+		l.advance()
+		if l.offset < len(l.src) && l.peek() == '=' {
+			l.advance()
+			return Token{Kind: TokenGte, Literal: ">=", Pos: pos}
+		}
+		return Token{Kind: TokenGt, Literal: ">", Pos: pos}
+	case '&':
+		l.advance()
+		if l.offset < len(l.src) && l.peek() == '&' {
+			l.advance()
+			return Token{Kind: TokenAnd, Literal: "&&", Pos: pos}
+		}
+		return Token{Kind: TokenIllegal, Literal: "unexpected character '&' (did you mean '&&'?)", Pos: pos}
+	case '|':
+		l.advance()
+		if l.offset < len(l.src) && l.peek() == '|' {
+			l.advance()
+			return Token{Kind: TokenOr, Literal: "||", Pos: pos}
+		}
+		return Token{Kind: TokenIllegal, Literal: "unexpected character '|' (did you mean '||'?)", Pos: pos}
 	case '"':
 		return l.scanString(pos)
 	}
 
+	if unicode.IsDigit(r) {
+		return l.scanNumber(pos)
+	}
 	if unicode.IsLetter(r) || r == '_' {
 		return l.scanIdentifier(pos)
 	}
@@ -82,21 +265,18 @@ func (l *Lexer) NextToken() Token {
 	}
 }
 
-func (l *Lexer) skipWhitespaceAndComments() {
+func (l *Lexer) skipBlockComment() bool {
+	l.advance() // '/'
+	l.advance() // '*'
 	for l.offset < len(l.src) {
-		r := l.peek()
-		if unicode.IsSpace(r) {
+		if l.peek() == '*' && l.peekNext() == '/' {
 			l.advance()
-			continue
+			l.advance()
+			return true
 		}
-		if r == '/' && l.peekNext() == '/' {
-			for l.offset < len(l.src) && l.peek() != '\n' {
-				l.advance()
-			}
-			continue
-		}
-		break
+		l.advance()
 	}
+	return false
 }
 
 func (l *Lexer) scanIdentifier(pos Position) Token {
@@ -109,14 +289,34 @@ func (l *Lexer) scanIdentifier(pos Position) Token {
 		l.advance()
 	}
 	ident := l.src[start:l.offset]
-	if ident == "print" {
-		return Token{Kind: TokenPrint, Literal: ident, Pos: pos}
+	if kw, ok := keywords[ident]; ok {
+		return Token{Kind: kw, Literal: ident, Pos: pos}
 	}
-	return Token{
-		Kind:    TokenIllegal,
-		Literal: fmt.Sprintf("unknown identifier %q", ident),
-		Pos:     pos,
+	return Token{Kind: TokenIdent, Literal: ident, Pos: pos}
+}
+
+func (l *Lexer) scanNumber(pos Position) Token {
+	start := l.offset
+	isFloat := false
+
+	for l.offset < len(l.src) && unicode.IsDigit(l.peek()) {
+		l.advance()
 	}
+
+	// Only consume '.' as decimal point if followed by a digit (keeps 0..10 range syntax clean for Phase 2).
+	if l.offset < len(l.src) && l.peek() == '.' && unicode.IsDigit(l.peekNext()) {
+		isFloat = true
+		l.advance() // '.'
+		for l.offset < len(l.src) && unicode.IsDigit(l.peek()) {
+			l.advance()
+		}
+	}
+
+	raw := l.src[start:l.offset]
+	if isFloat {
+		return Token{Kind: TokenFloat, Literal: raw, Pos: pos}
+	}
+	return Token{Kind: TokenInt, Literal: raw, Pos: pos}
 }
 
 func (l *Lexer) scanString(pos Position) Token {
