@@ -49,7 +49,7 @@ var u = new Usuario{Nombre: "Diego", edad: 28, activo: true}
 ```
 - `new Usuario{...}` transpila a valor `Usuario{...}` en Go (`Usuario?` transpila a `*Usuario`), y los métodos del `struct` usan `this` (pointer receiver en Go) para mutar estado de forma idiomática.
 - Parámetros por referencia en funciones sueltas: `fun renombrar(*Usuario u)` (solo para referencia mutable, separado de `Usuario?` nullable); se llama limpio como `renombrar(u)` y el transpilador resuelve la referencia según la firma.
-- Visibilidad: las keywords `public` / `private` (privado por defecto) mandan; el transpilador normaliza la capitalización al generar Go (`public` → Mayúscula, `private` → minúscula). Por convención en `go#` se recomienda `public` en Mayúscula y `private` en minúscula, sin ser regla obligatoria.
+- Visibilidad: las keywords `public` / `private` (privado por defecto) mandan; el transpilador normaliza la capitalización al generar Go (`public` → Mayúscula, `private` → minúscula) y valida encapsulación a nivel de `struct` (acceder con `.` a campos o métodos `private` desde fuera del `struct` es error en `gos`; se permite inicializarlos en `new Tipo{...}` mientras no existan constructores). Por convención en `go#` se recomienda `public` en Mayúscula y `private` en minúscula, sin ser regla obligatoria.
 *(Nota técnica para Fase 3: cuidar conflictos LALR(1) en `goyacc` con tipos propios en `fun foo(Usuario a, b)`.)*
 
 ### Arrays y Listas

@@ -55,3 +55,9 @@ Solo append. Una entrada por decisión (`D-001`, `D-002`...). Si una decisión s
 - Motivo: Evita errores `undefined` al acceder desde funciones a estado top-level (como en scripts top-level de C#/Python/JS) y mantiene la seguridad del sistema de nullables sin *null pointers* silenciosos.
 - Alternativas descartadas: Encerrar `var`/`const` top-level dentro de `main()`; desreferenciar `T?` automáticamente en `return`.
 - Estado: activa
+
+## D-010: Privacidad a nivel de `struct` validada por `gos` (2026-12-06)
+- Decisión: `private` (y miembros sin modificador) solo son accesibles con `.` dentro de los métodos del mismo `struct` (estilo C#/Kotlin), devolviendo error de transpilación si se acceden desde fuera. Se permite inicializar campos privados en `new Tipo{...}` mientras no existan constructores.
+- Motivo: Quien escribe `private` en `go#` espera encapsulación real por `struct` incluso dentro del mismo archivo/paquete; a futuro se podrá agregar `internal` para visibilidad de paquete.
+- Alternativas descartadas: Privacidad solo a nivel de paquete (estilo Go); bloquear también `new Tipo{...}` sin tener constructores.
+- Estado: activa

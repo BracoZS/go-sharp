@@ -221,6 +221,10 @@ public struct usuario {
 	public fun bool puedeEntrar() {
 		return this.activo && this.esMayor()
 	}
+
+	public fun int getEdad() {
+		return this.Edad
+	}
 }
 
 var u = new usuario{
@@ -232,7 +236,7 @@ var u = new usuario{
 print(u.saludo(), u.apodo, u.puedeEntrar())
 u.cumplirAnios()
 u.nombre = "Diego Z"
-print(u.saludo(), u.Edad, u.puedeEntrar())
+print(u.saludo(), u.getEdad(), u.puedeEntrar())
 `
 	goCode, out := runTranspiled(t, src)
 	if !strings.Contains(goCode, "type Usuario struct") {
@@ -247,6 +251,52 @@ print(u.saludo(), u.Edad, u.puedeEntrar())
 	want := "Hola, soy Diego D false\nHola, soy Diego Z 18 true"
 	if out != want {
 		t.Fatalf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}
+
+func TestPhase3PrivateAccessRejected(t *testing.T) {
+	cases := []struct {
+		name string
+		src  string
+	}{
+		{
+			name: "private field read",
+			src: `
+public struct Usuario {
+	private int edad
+}
+var u = new Usuario{edad: 20}
+print(u.edad)
+`,
+		},
+		{
+			name: "default private field write",
+			src: `
+public struct Usuario {
+	bool activo
+}
+var u = new Usuario{activo: true}
+u.activo = false
+`,
+		},
+		{
+			name: "default private method call",
+			src: `
+public struct Usuario {
+	fun string secreto() { return "x" }
+}
+var u = new Usuario{}
+print(u.secreto())
+`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := transpiler.Transpile(tc.src); err == nil {
+				t.Fatalf("expected privacy error for %s, got nil", tc.name)
+			}
+		})
 	}
 }
 

@@ -15,12 +15,14 @@ import (
 type fieldInfo struct {
 	goName string
 	typ    *ast.TypeSpec
+	public bool
 }
 
 type methodInfo struct {
 	goName  string
 	params  []ast.Param
 	retType *ast.TypeSpec
+	public  bool
 }
 
 type structInfo struct {
@@ -63,6 +65,7 @@ func Generate(prog *ast.Program) (string, error) {
 			info.fields[f.Name] = &fieldInfo{
 				goName: normalizeIdent(f.Name, f.Public),
 				typ:    f.Type,
+				public: f.Public,
 			}
 		}
 		for _, m := range s.Methods {
@@ -70,6 +73,7 @@ func Generate(prog *ast.Program) (string, error) {
 				goName:  normalizeIdent(m.Name, m.Public),
 				params:  m.Params,
 				retType: m.ReturnType,
+				public:  m.Public,
 			}
 		}
 		g.structs[s.Name] = info
@@ -696,6 +700,9 @@ func (g *generator) genExpr(expr ast.Expression) (string, error) {
 		if objType := g.inferExprType(e.Object); objType != nil {
 			if sInfo, ok := g.structs[objType.Name]; ok {
 				if fInfo, ok := sInfo.fields[e.Field]; ok {
+					if !fInfo.public && g.currentStruct != objType.Name {
+						return "", fmt.Errorf("cannot access private field %q of struct %q", e.Field, objType.Name)
+					}
 					goField = fInfo.goName
 				}
 			}
@@ -711,6 +718,9 @@ func (g *generator) genExpr(expr ast.Expression) (string, error) {
 		if objType := g.inferExprType(e.Object); objType != nil {
 			if sInfo, ok := g.structs[objType.Name]; ok {
 				if mInfo, ok := sInfo.methods[e.Method]; ok {
+					if !mInfo.public && g.currentStruct != objType.Name {
+						return "", fmt.Errorf("cannot call private method %q of struct %q", e.Method, objType.Name)
+					}
 					goMethod = mInfo.goName
 					params = mInfo.params
 				}

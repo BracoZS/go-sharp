@@ -2,6 +2,10 @@
 
 Solo prepend (lo más reciente primero), una entrada por sesión (`## YYYY-MM-DD (HH:MM) — <título>`, 24h). Nunca leer completo: ante la duda, leer solo las primeras 20 líneas.
 
+## 2026-12-06 (23:35) — Privacidad estricta a nivel de struct (D-010)
+- Hecho: Validación de acceso a campos/métodos `private` desde fuera del `struct` en `codegen.go`, registrada `D-010` y tests (`13/13` PASS).
+- Pendiente: Redactar spec de Fase 4 (`.agents/specs/phase4-collections.md`).
+
 ## 2026-12-06 (23:05) — Fase 3 completada: structs, visibilidad, this y *Tipo
 - Hecho: Implementada Fase 3 en lexer, AST, parser (0 conflictos en `goyacc`), codegen, tests (`12/12` PASS) y `examples/phase3.gos`. Promovida Fase 4 a foco actual.
 - Pendiente: Commit + push de Fase 3 y redactar spec de Fase 4 (`.agents/specs/phase4-collections.md`).
