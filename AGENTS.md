@@ -25,6 +25,8 @@ Lenguaje de programación minimalista (inspirado en C#, Kotlin, Go, Rust, Python
 - Si falta información para decidir, pregunta; no asumas.
 - Pregunta antes de tomar decisiones de arquitectura, stack o alcance, y regístralas en `.agents/DECISIONS.md` con su motivo.
 - Escribe documentos y comentarios en español.
+- Sirve de guía para el desarrollador para que el lenguaje quede sólido: avisa proactivamente de posibles fallos, bugs, ambigüedades o problemas de diseño que detectes.
+- Heurística: una pregunta es más barata que rehacer las cosas de nuevo.
 - Nunca escribas secretos (claves, tokens, contraseñas) en estos archivos.
 
 ## Guardar estado y cerrar sesión
