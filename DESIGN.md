@@ -20,6 +20,7 @@ Documento vivo donde registramos las decisiones de diseño del lenguaje y el pla
 - Explícita: `string myString = "hello friend"`
 - Constantes: `const pi = 3.14`
 - Nullables: `string? name` (transpila a puntero `*string` en Go)
+- Variables sin usar: permitidas en `go#` (no rompen compilación como en Go); el transpilador emite `_ = nombreVar` solo para las variables locales no usadas (y a futuro podrá mostrar un warning).
 
 ### Control de flujo
 - Paréntesis **siempre opcionales** en `if`, `while` y `for` (ej. `if edad < 13 { ... }` o `if (edad < 13) { ... }`; `for i in 0..10` o `for (i in 0..10)`).

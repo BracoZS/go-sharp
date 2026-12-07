@@ -43,3 +43,9 @@ Solo append. Una entrada por decisión (`D-001`, `D-002`...). Si una decisión s
 - Motivo: Evita agregar la keyword `ref`, no invierte el significado universal de `*u` (dereferencia en C/Go/Rust) y abstrae la ceremonia de `&u` en `go#`.
 - Alternativas descartadas: `ref Tipo` / `ref u`; pasar `*u` en la llamada; exigir `&u` en la llamada.
 - Estado: activa
+
+## D-008: Permitir variables sin usar en `go#` (2026-12-06)
+- Decisión: No heredar el error de compilación de Go por variables locales sin usar; el transpilador emitirá `_ = nombreVar` automáticamente cuando una variable no se use (y a futuro podrá emitir un warning).
+- Motivo: Mejor ergonomía al desarrollar y prototipar en `go#`, sin fricción innecesaria al compilar el Go generado.
+- Alternativas descartadas: Mantener la regla estricta de Go (error de compilación por variable sin usar).
+- Estado: activa
