@@ -2,6 +2,10 @@
 
 Solo prepend (lo más reciente primero), una entrada por sesión (`## YYYY-MM-DD (HH:MM) — <título>`, 24h). Nunca leer completo: ante la duda, leer solo las primeras 20 líneas.
 
+## 2026-12-06 (22:57) — Fix variables top-level (D-009) y spec de Fase 3
+- Hecho: Emitidas `var`/`const` top-level en scope de paquete en `codegen.go` con test de regresión (`9/9` PASS), registrada `D-009` y creada `.agents/specs/phase3-structs.md`.
+- Pendiente: Implementar Fase 3 siguiendo `.agents/specs/phase3-structs.md`.
+
 ## 2026-12-06 (22:41) — Decisión D-008: variables sin usar permitidas
 - Hecho: Registrada `D-008` en `DECISIONS.md`, `DESIGN.md` y `STATUS.md` (permitir variables locales sin usar emitiendo `_ = nombreVar` solo cuando no se lean, con warning en `gos` a futuro).
 - Pendiente: Redactar spec de Fase 3 (`.agents/specs/phase3-structs.md`) e implementar.

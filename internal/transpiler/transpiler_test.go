@@ -171,6 +171,33 @@ print("Hola,", usuario)
 	}
 }
 
+func TestTopLevelVarsAccessibleFromFunctions(t *testing.T) {
+	src := `
+var nombre = "bracozs";
+const grupo = "bracotes"
+int currentYear = 2025;
+currentYear = 2026;
+string? additionalUsers;
+
+print("hola soy " + nombre + "!");
+print(nombre + " está en " + grupo)
+print("año de creación:", currentYear)
+print("usuarios adicionales:", getAdditionalUsers())
+
+fun string? getAdditionalUsers() {
+	if additionalUsers == null {
+		additionalUsers = "None yet :)"
+	}
+	return additionalUsers;
+}
+`
+	_, out := runTranspiled(t, src)
+	want := "hola soy bracozs!\nbracozs está en bracotes\naño de creación: 2026\nusuarios adicionales: None yet :)"
+	if out != want {
+		t.Fatalf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}
+
 func TestTranspileSyntaxErrors(t *testing.T) {
 	cases := []string{
 		`print("unterminated`,

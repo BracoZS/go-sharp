@@ -34,19 +34,45 @@ func Generate(prog *ast.Program) (string, error) {
 		}
 		g.funcReturns[fn.Name] = fn.ReturnType
 	}
+
+	// Separate top-level var/const declarations (package scope) from executable statements (main).
+	var pkgDecls []ast.Statement
+	var mainStmts []ast.Statement
+	for _, stmt := range prog.Statements {
+		switch stmt.(type) {
+		case *ast.VarDecl, *ast.ConstDecl:
+			pkgDecls = append(pkgDecls, stmt)
+		default:
+			mainStmts = append(mainStmts, stmt)
+		}
+	}
+
+	if hasMainFunc && len(mainStmts) > 0 {
+		return "", fmt.Errorf("cannot mix top-level statements with an explicit fun main()")
+	}
+
+	// Push package-level scope so top-level vars/consts (and their nullability) are visible to all functions.
+	g.pushScope()
+	defer g.popScope()
+
+	for _, decl := range pkgDecls {
+		if err := g.genStmt(&g.decls, decl, 0); err != nil {
+			return "", err
+		}
+	}
+	if len(pkgDecls) > 0 {
+		g.decls.WriteString("\n")
+	}
+
 	for _, fn := range prog.Functions {
 		if err := g.genFunc(fn); err != nil {
 			return "", err
 		}
 	}
 
-	if hasMainFunc && len(prog.Statements) > 0 {
-		return "", fmt.Errorf("cannot mix top-level statements with an explicit fun main()")
-	}
-
 	if !hasMainFunc {
 		g.pushScope()
-		for _, stmt := range prog.Statements {
+		for _, stmt := range mainStmts {
 			if err := g.genStmt(&g.mainBody, stmt, 1); err != nil {
 				return "", err
 			}

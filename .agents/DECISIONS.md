@@ -49,3 +49,9 @@ Solo append. Una entrada por decisión (`D-001`, `D-002`...). Si una decisión s
 - Motivo: Mejor ergonomía al desarrollar y prototipar en `go#`, sin fricción innecesaria al compilar el Go generado.
 - Alternativas descartadas: Mantener la regla estricta de Go (error de compilación por variable sin usar).
 - Estado: activa
+
+## D-009: Variables/constantes top-level visibles en funciones y retornos nullables estrictos (2026-12-06)
+- Decisión: Las declaraciones `var`/`const`/tipadas en el nivel superior de un archivo viven en scope de archivo/paquete (visibles desde cualquier `fun` del mismo archivo). Devolver un valor `T?` exige tipo de retorno `T?` (no se desreferencia implícitamente hacia `T`).
+- Motivo: Evita errores `undefined` al acceder desde funciones a estado top-level (como en scripts top-level de C#/Python/JS) y mantiene la seguridad del sistema de nullables sin *null pointers* silenciosos.
+- Alternativas descartadas: Encerrar `var`/`const` top-level dentro de `main()`; desreferenciar `T?` automáticamente en `return`.
+- Estado: activa
