@@ -1,6 +1,8 @@
-# go-sharp (`gos`)
+# go# (`go-sharp`)
 
-Lenguaje de programación minimalista que transpila a Go usando `goyacc`.
+Lenguaje de programación minimalista que transpila a Go. 
+
+File extension: `.gos` (eg. `hello.gos`).
 
 ## Comandos rápidos
 
