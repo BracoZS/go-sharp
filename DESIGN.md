@@ -1,10 +1,10 @@
-# Diseño de `go-sharp` (`gos`)
+# Diseño de `go-sharp` (`go#` / `gos`)
 
 Documento vivo donde registramos las decisiones de diseño del lenguaje y el plan de implementación por fases.
 
 ## 1. Visión general
 
-- **Objetivo:** Lenguaje propio minimalista (inspirado en C# / Kotlin / Go) que transpila a código Go limpio y legible.
+- **Objetivo:** Lenguaje propio minimalista (inspirado en C#, Kotlin, Go, Rust, Python, JS, etc.) que transpila a código Go limpio y legible.
 - **CLI y extensión:** Comando `gos`, archivos fuente con extensión `.gos`.
 - **Salida generada:** `gos run` y `gos build` escriben el `.go` en `out/<archivo>.go`.
 
@@ -22,6 +22,7 @@ Documento vivo donde registramos las decisiones de diseño del lenguaje y el pla
 - Nullables: `string? name` (transpila a puntero `*string` en Go)
 
 ### Control de flujo
+- Paréntesis **siempre opcionales** en `if`, `while` y `for` (ej. `if edad < 13 { ... }` o `if (edad < 13) { ... }`; `for i in 0..10` o `for (i in 0..10)`).
 - Condicionales: `if edad < 13 { ... } else { ... }`
 - Bucles de rango: `for i in 0..10 { ... }`
 - Bucles sobre colecciones: `for user in users { ... }`
@@ -29,9 +30,10 @@ Documento vivo donde registramos las decisiones de diseño del lenguaje y el pla
 
 ### Funciones
 - Definición: `fun myFun() { ... }` / `fun int sumar(int a, int b) { return a + b }`
-  *(Pendiente confirmar: unificar palabra clave en `fun` y si se permite shorthand `int a, b`.)*
+- Shorthand para parámetros consecutivos del mismo tipo: `fun int sumar(int a, b, c, d) { return a + b + c + d }`
 
 ### Estructuras y visibilidad
+- Solo `struct` (sin `class` ni herencia estilo C#; polimorfismo vía `interface` más adelante).
 ```gos
 public struct Usuario {
     public string Nombre   // Público (exportado en Go)
@@ -44,23 +46,39 @@ public struct Usuario {
 
 var u = new Usuario{Nombre: "Diego", edad: 28, activo: true}
 ```
+- `new Usuario{...}` transpila a valor `Usuario{...}` en Go (`Usuario?` transpila a `*Usuario`), y los métodos del `struct` usan `this` (pointer receiver en Go) para mutar estado de forma idiomática.
+- Parámetros por referencia en funciones sueltas: `fun renombrar(*Usuario u)` (solo para referencia mutable, separado de `Usuario?` nullable); se llama limpio como `renombrar(u)` y el transpilador resuelve la referencia según la firma.
+- Visibilidad: las keywords `public` / `private` (privado por defecto) mandan; el transpilador normaliza la capitalización al generar Go (`public` → Mayúscula, `private` → minúscula). Por convención en `go#` se recomienda `public` en Mayúscula y `private` en minúscula, sin ser regla obligatoria.
+*(Nota técnica para Fase 3: cuidar conflictos LALR(1) en `goyacc` con tipos propios en `fun foo(Usuario a, b)`.)*
 
 ### Arrays y Listas
-- Arrays de tamaño fijo y listas dinámicas (slices en Go):
-  - `int[] a = [1, 2, 3]`, `a.Length`
-  - Métodos de lista: `.Add(x)`, `.RemoveAt(i)`, `.Contains(x)`
-  - Lista vacía (nil slice): `var vacia []int`
-  *(Pendiente unificar sintaxis exacta de declaración/literales antes de la Fase 4.)*
+- Array de tamaño fijo (con número): `int[3] a = [1, 2, 3]` → `[3]int{1, 2, 3}` en Go.
+- Lista dinámica / slice (sin número): `int[] b = [1, 2, 3]` → `[]int{1, 2, 3}` en Go.
+- Lista vacía (sintaxis unificada): `int[] vacia` (nil slice en Go).
+- Propiedades y métodos:
+  - En ambos (`T[N]` y `T[]`): `.Length`, `.Contains(x)`
+  - Solo en listas dinámicas (`T[]`): `.Add(x)`, `.RemoveAt(i)`
 
-### Interoperabilidad con Go y Concurrencia
-- Importación de paquetes de Go (ej. `import "fmt"` / `import Http`).
+### Interoperabilidad con Go
+- Importación de paquetes de Go (ej. `import "fmt"`, `import "time"`, `import "net/http"`).
+- Llamadas directas a funciones y tipos de paquetes Go.
+
+### Concurrencia
 - `async fun downloadFile(string url)` y `var result = await downloadFile(url)` (transpilado a goroutines + channels).
 
 ## 3. Plan de implementación por fases
 
 - [x] **Fase 0 — Setup mínimo:** CLI `gos`, `goyacc`, salida en `out/`, smoke test `print("hola mundo")`.
 - [x] **Fase 1 — Núcleo del lenguaje:** comentarios `//` y `/* */`, `;` opcional, `var`, `const`, tipos explícitos (`int`, `float`, `string`, `bool`), nullables (`T?`), expresiones aritméticas/lógicas/comparación, `print(...)`.
-- [x] **Fase 2 — Control de flujo y funciones:** `if`/`else`, `while`, `break`/`continue`, `for i in a..b`, funciones (`fun`), parámetros y `return`.
+- [x] **Fase 2 — Control de flujo y funciones:** `if`/`else`, `while`, `break`/`continue`, `for i in a..b`, funciones (`fun`), parámetros agrupados (`int a, b, c`) y `return`. *(Pendiente menor: paréntesis opcionales en `for (i in a..b)`.)*
 - [ ] **Fase 3 — Estructuras y visibilidad:** `struct`, campos y métodos `public`/`private`, `new Tipo{...}`, acceso con `.` (`u.Nombre`).
-- [ ] **Fase 4 — Arrays y listas:** literales, indexado, `.Length`, `.Add`, `.RemoveAt`, `.Contains`, `for item in coleccion`.
-- [ ] **Fase 5 — Imports de Go y `async`/`await`:** `import`, llamadas a paquetes Go, `async fun` y `await` sobre goroutines/channels.
+- [ ] **Fase 4 — Arrays y listas:** `T[N]` fijo vs `T[]` dinámico, `T[] vacia`, indexado, `.Length`, `.Contains`, `.Add`, `.RemoveAt`, `for item in coleccion`.
+- [ ] **Fase 5 — Interoperabilidad con Go:** `import` y llamadas a paquetes de Go.
+- [ ] **Fase 6 — Concurrencia:** `async fun` y `await` sobre goroutines y channels.
+
+### Más adelante (futuro)
+- Operador ternario `cond ? a : b` tanto como expresión (`var x = cond ? a : b`) como sentencia ejecutando funciones sin retorno (`cond ? hacerA() : hacerB()`, estilo JS).
+- `interface` para polimorfismo sobre `struct`.
+- Lambdas (ej. `x => x > 5`).
+- LINQ estilo C# (`.Where`, `.Select`, etc.).
+- Sobrecarga de métodos simple estilo C#.

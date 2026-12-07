@@ -2,6 +2,10 @@
 
 Solo prepend (lo más reciente primero), una entrada por sesión (`## YYYY-MM-DD (HH:MM) — <título>`, 24h). Nunca leer completo: ante la duda, leer solo las primeras 20 líneas.
 
+## 2026-12-06 (22:20) — Refinamiento de diseño y roadmap (D-001 a D-007)
+- Hecho: Actualizados `DESIGN.md`, `ROADMAP.md`, `PROJECT.md`, `DECISIONS.md`, `AGENTS.md` y `STATUS.md` con alias `go#`, solo `struct` (valor + `this`), `public`/`private` normalizado, `*Tipo` por referencia (`fn(u)`), `T[N]`/`T[]`, paréntesis opcionales, separación de Fase 5/6 y futuros (lambdas, LINQ, sobrecarga, `interface`).
+- Pendiente: Redactar spec de Fase 3 (`.agents/specs/phase3-structs.md`) e implementar.
+
 ## 2026-12-06 (20:58) — Inicio de contexto del proyecto
 - Hecho: Creada la estructura de memoria del proyecto (`AGENTS.md` y `.agents/`).
 - Pendiente: Revisar `.agents/PROJECT.md` y `.agents/ROADMAP.md` antes de iniciar la Fase 3.

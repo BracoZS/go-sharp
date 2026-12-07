@@ -1,3 +1,45 @@
 # Decisiones
 
 Solo append. Una entrada por decisión (`D-001`, `D-002`...). Si una decisión se revierte, no la borres: cambia su estado y agrega una nueva entrada.
+
+## D-001: Solo `struct`, sin `class` ni herencia (2026-12-06)
+- Decisión: Usar únicamente `struct` (con composición y, más adelante, `interface`), descartando `class` con herencia estilo C#.
+- Motivo: Go no tiene clases ni herencia; emular herencia de C# genera código Go verboso y con trampas de dispatch, rompiendo el objetivo de transpilar a Go limpio y legible.
+- Alternativas descartadas: `class` con herencia estilo C#; tener `class` (referencia) y `struct` (valor) sin herencia.
+- Estado: activa
+
+## D-002: Sintaxis de arrays fijos `T[N]` y listas dinámicas `T[]` (2026-12-06)
+- Decisión: `T[N]` transpila a array fijo `[N]T` en Go; `T[]` transpila a slice dinámico `[]T`. Las listas vacías usan `T[] nombre` (se elimina `[]T`). `.Add` y `.RemoveAt` solo aplican a `T[]`; `.Length` y `.Contains` aplican a ambos.
+- Motivo: Mantener una sola sintaxis consistente de tipos y respetar la inmutabilidad de tamaño de los arrays fijos en Go.
+- Alternativas descartadas: Mezclar `int[]` con `var vacia []int`.
+- Estado: activa
+
+## D-003: Paréntesis siempre opcionales en control de flujo (2026-12-06)
+- Decisión: Permitir con o sin paréntesis en `if`, `while` y `for` (incluyendo `for (i in a..b)`).
+- Motivo: Evita reglas ambiguas sobre cuándo una condición es "simple" y da comodidad a devs de C#/JS y Go/Rust.
+- Alternativas descartadas: Paréntesis obligatorios; paréntesis opcionales solo para expresiones simples.
+- Estado: activa
+
+## D-004: Separar Interoperabilidad con Go (Fase 5) y Concurrencia (Fase 6) (2026-12-06)
+- Decisión: Dividir la antigua Fase 5 en Fase 5 (Interoperabilidad con Go / `import`) y Fase 6 (Concurrencia / `async`/`await`), en ese orden.
+- Motivo: Son áreas independientes y tener `import` antes permite probar `async`/`await` con paquetes reales de Go (`time`, `net/http`).
+- Alternativas descartadas: Mantenerlas juntas; implementar concurrencia antes que `import`.
+- Estado: activa
+
+## D-005: `new Tipo{...}` como valor con pointer receivers en métodos (2026-12-06)
+- Decisión: `new Usuario{...}` transpila a `Usuario{...}` (valor en Go); `Usuario?` transpila a `*Usuario` (nullable/referencia); los métodos declarados en `struct` generan pointer receivers (`func (u *Usuario) ...`).
+- Motivo: Mantiene 100% consistente la distinción `T` (valor, no-nullable) vs `T?` (`*T`, referencia/nullable), genera Go idiomático y legible, y permite mutar estado en métodos gracias a que Go toma `&u` automáticamente.
+- Alternativas descartadas: Hacer que `new Usuario{...}` siempre devuelva `*Usuario`.
+- Estado: activa
+
+## D-006: `this` en métodos y visibilidad controlada por `public`/`private` (2026-12-06)
+- Decisión: Usar `this` para referenciar la instancia dentro de métodos de `struct`. Las keywords `public`/`private` (privado por defecto) definen la visibilidad y el transpilador normaliza la capitalización al generar Go (`public` → Mayúscula, `private` → minúscula).
+- Motivo: Cercanía con C# y evitar que la regla de mayúsculas de Go sea una restricción sintáctica rígida en `go#` (queda solo como convención recomendada).
+- Alternativas descartadas: Usar `self`; exigir error de compilación por mayúscula/minúscula.
+- Estado: activa
+
+## D-007: Parámetros por referencia `*Tipo` con llamada implícita `fn(u)` (2026-12-06)
+- Decisión: Usar `*Tipo` en parámetros de función (`fun renombrar(*Usuario u)`) exclusivamente para paso por referencia mutable (separado de `Tipo?` nullable), y llamarlo de forma limpia como `renombrar(u)` sin operador en la llamada.
+- Motivo: Evita agregar la keyword `ref`, no invierte el significado universal de `*u` (dereferencia en C/Go/Rust) y abstrae la ceremonia de `&u` en `go#`.
+- Alternativas descartadas: `ref Tipo` / `ref u`; pasar `*u` en la llamada; exigir `&u` en la llamada.
+- Estado: activa

@@ -1,4 +1,4 @@
-# go-sharp (gos)
+# go-sharp (`go#` / `gos`)
 
 Lenguaje de programación minimalista (inspirado en C#, Kotlin, Go, Rust, Python, JS, etc.) que transpila a código Go limpio y legible.
 
