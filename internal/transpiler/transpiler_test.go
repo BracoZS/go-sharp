@@ -198,6 +198,110 @@ fun string? getAdditionalUsers() {
 	}
 }
 
+func TestPhase3StructsVisibilityAndMethods(t *testing.T) {
+	src := `
+public struct usuario {
+	public string nombre
+	private int Edad
+	bool activo
+	public string? apodo
+
+	public fun cumplirAnios() {
+		this.Edad = this.Edad + 1
+	}
+
+	public fun string saludo() {
+		return "Hola, soy " + this.nombre
+	}
+
+	private fun bool esMayor() {
+		return this.Edad >= 18
+	}
+
+	public fun bool puedeEntrar() {
+		return this.activo && this.esMayor()
+	}
+}
+
+var u = new usuario{
+	nombre: "Diego",
+	Edad: 17,
+	activo: true,
+	apodo: "D",
+}
+print(u.saludo(), u.apodo, u.puedeEntrar())
+u.cumplirAnios()
+u.nombre = "Diego Z"
+print(u.saludo(), u.Edad, u.puedeEntrar())
+`
+	goCode, out := runTranspiled(t, src)
+	if !strings.Contains(goCode, "type Usuario struct") {
+		t.Fatalf("expected public struct 'usuario' to normalize to 'Usuario':\n%s", goCode)
+	}
+	if !strings.Contains(goCode, "Nombre string") || !strings.Contains(goCode, "edad") {
+		t.Fatalf("expected normalized field visibility in generated Go:\n%s", goCode)
+	}
+	if !strings.Contains(goCode, "func (this *Usuario) CumplirAnios()") || !strings.Contains(goCode, "func (this *Usuario) esMayor() bool") {
+		t.Fatalf("expected normalized method visibility and pointer receiver:\n%s", goCode)
+	}
+	want := "Hola, soy Diego D false\nHola, soy Diego Z 18 true"
+	if out != want {
+		t.Fatalf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}
+
+func TestPhase3ValueVsByRefAndGroupedStructParams(t *testing.T) {
+	src := `
+public struct Usuario {
+	public string Nombre
+	private int edad
+
+	public fun int GetEdad() {
+		return this.edad
+	}
+}
+
+fun renombrarCopia(Usuario u) {
+	u.Nombre = "Copia"
+}
+
+fun renombrarReal(*Usuario u) {
+	u.Nombre = "Carlos"
+}
+
+fun string combinar(Usuario a, b) {
+	return a.Nombre + " & " + b.Nombre
+}
+
+var u1 = new Usuario{Nombre: "Diego", edad: 28}
+var u2 = new Usuario{Nombre: "Ana", edad: 22}
+
+renombrarCopia(u1)
+print(u1.Nombre)
+
+renombrarReal(u1)
+print(u1.Nombre)
+
+print(combinar(u1, u2))
+
+Usuario? invitado
+print(invitado == null)
+invitado = new Usuario{Nombre: "Luis", edad: 30}
+print(invitado == null, invitado.Nombre, invitado.GetEdad())
+`
+	_, out := runTranspiled(t, src)
+	want := "Diego\nCarlos\nCarlos & Ana\ntrue\nfalse Luis 30"
+	if out != want {
+		t.Fatalf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}
+
+func TestPhase3ThisOutsideMethodError(t *testing.T) {
+	if _, err := transpiler.Transpile(`print(this.Nombre)`); err == nil {
+		t.Fatalf("expected error when using 'this' outside a struct method, got nil")
+	}
+}
+
 func TestTranspileSyntaxErrors(t *testing.T) {
 	cases := []string{
 		`print("unterminated`,

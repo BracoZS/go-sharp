@@ -1,0 +1,53 @@
+// Fase 3: Estructuras, visibilidad, this y paso por referencia (*Tipo)
+
+public struct Usuario {
+    public string Nombre
+    private int edad
+    bool activo
+
+    public fun CumplirAnios() {
+        this.edad = this.edad + 1
+    }
+
+    public fun string Saludo() {
+        return "Hola, soy " + this.Nombre
+    }
+
+    private fun bool esMayor() {
+        return this.edad >= 18
+    }
+
+    public fun bool PuedeEntrar() {
+        return this.activo && this.esMayor()
+    }
+}
+
+fun renombrarCopia(Usuario u) {
+    u.Nombre = "Copia"
+}
+
+fun renombrarReal(*Usuario u) {
+    u.Nombre = "Carlos"
+}
+
+var u = new Usuario{
+    Nombre: "Diego",
+    edad: 17,
+    activo: true,
+}
+
+print(u.Saludo(), "puede entrar:", u.PuedeEntrar())
+u.CumplirAnios()
+print(u.Saludo(), "puede entrar:", u.PuedeEntrar())
+
+renombrarCopia(u)
+print("Después de copia:", u.Nombre)
+
+renombrarReal(u)
+print("Después de ref:", u.Nombre)
+
+Usuario? invitado
+if invitado == null {
+    invitado = new Usuario{Nombre: "Ana", edad: 22, activo: true}
+}
+print("Invitado:", invitado.Nombre)

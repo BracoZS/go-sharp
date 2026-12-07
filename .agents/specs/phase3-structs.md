@@ -1,6 +1,6 @@
 # Spec: Fase 3 — Estructuras y visibilidad
 
-Estado: borrador
+Estado: hecho
 Foco: Fase 3 — Estructuras y visibilidad
 
 ## Qué hace
@@ -47,11 +47,11 @@ Permite definir `struct` en `go#` con campos y métodos `public`/`private` (priv
 5. Agregar pruebas en `internal/transpiler/transpiler_test.go` y `examples/phase3.gos`; verificar con `make test` y `./gos run examples/phase3.gos`.
 
 ## Criterios de aceptación
-- [ ] `struct` con campos y métodos `public`/`private` (privado por defecto) y `this` transpilan y ejecutan correctamente en Go respetando visibilidad normalizada.
-- [ ] `new Tipo{...}`, lectura/escritura con `.`, llamadas a métodos y `Tipo?` nullable funcionan en expresiones y sentencias.
-- [ ] `fun f(*Tipo u)` se llama como `f(u)` y muta la instancia original.
-- [ ] `fun foo(Usuario a, b)` y tipos propios en declaraciones/retornos parsean con **0 conflictos** en `goyacc`.
-- [ ] `make test` pasa completo (Fases 0, 1, 2 y 3).
+- [x] `struct` con campos y métodos `public`/`private` (privado por defecto) y `this` transpilan y ejecutan correctamente en Go respetando visibilidad normalizada.
+- [x] `new Tipo{...}`, lectura/escritura con `.`, llamadas a métodos y `Tipo?` nullable funcionan en expresiones y sentencias.
+- [x] `fun f(*Tipo u)` se llama como `f(u)` y muta la instancia original.
+- [x] `fun foo(Usuario a, b)` y tipos propios en declaraciones/retornos parsean con **0 conflictos** en `goyacc`.
+- [x] `make test` pasa completo (Fases 0, 1, 2 y 3).
 
 ## Decisiones relacionadas
 - `D-001`, `D-005`, `D-006`, `D-007`

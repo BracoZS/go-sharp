@@ -10,38 +10,49 @@ import (
 %}
 
 %union {
-	str    string
-	prog   *ast.Program
-	stmts  []ast.Statement
-	stmt   ast.Statement
-	expr   ast.Expression
-	exprs  []ast.Expression
-	typ    *ast.TypeSpec
-	fn     *ast.FuncDecl
-	params []ast.Param
-	param  ast.Param
+	str       string
+	prog      *ast.Program
+	stmts     []ast.Statement
+	stmt      ast.Statement
+	expr      ast.Expression
+	exprs     []ast.Expression
+	typ       *ast.TypeSpec
+	fn        *ast.FuncDecl
+	params    []ast.Param
+	param     ast.Param
+	sdecl     *ast.StructDecl
+	smember   structMember
+	smembers  []structMember
+	finit     ast.FieldInit
+	finits    []ast.FieldInit
 }
 
 %token SEMI
 %token VAR CONST PRINT TRUE FALSE NULL
 %token TYPE_INT TYPE_FLOAT TYPE_STRING TYPE_BOOL
 %token IF ELSE FOR IN WHILE BREAK CONTINUE FUN RETURN
+%token STRUCT PUBLIC PRIVATE NEW THIS
 %token ASSIGN PLUS MINUS STAR SLASH MOD BANG
 %token EQ NEQ LT LTE GT GTE AND OR DOTDOT
-%token LPAREN RPAREN LBRACE RBRACE COMMA QUESTION
+%token LPAREN RPAREN LBRACE RBRACE COMMA QUESTION DOT COLON
 
 %token <str> IDENT INT FLOAT STRING
 
-%type <prog>   program top_list top_seq
-%type <stmts>  block stmt_list stmt_seq
-%type <stmt>   stmt if_stmt
-%type <expr>   expr
-%type <exprs>  arg_list arg_list_opt
-%type <typ>    type_spec
-%type <str>    base_type
-%type <fn>     func_decl
-%type <params> param_list param_list_opt
-%type <param>  param
+%type <prog>     program top_list top_seq
+%type <stmts>    block stmt_list stmt_seq
+%type <stmt>     stmt if_stmt
+%type <expr>     expr primary_expr postfix_expr member_access
+%type <exprs>    arg_list arg_list_opt
+%type <typ>      type_spec
+%type <str>      base_type primitive_type
+%type <fn>       func_decl
+%type <params>   param_list param_list_opt
+%type <param>    param
+%type <sdecl>    struct_decl
+%type <smembers> struct_member_list struct_member_seq
+%type <smember>  struct_member
+%type <finits>   field_init_list_opt field_init_seq
+%type <finit>    field_init
 
 %left OR
 %left AND
@@ -83,13 +94,22 @@ top_list
 	;
 
 top_seq
-	: func_decl
+	: struct_decl
+		{
+			$$ = &ast.Program{Structs: []*ast.StructDecl{$1}}
+		}
+	| func_decl
 		{
 			$$ = &ast.Program{Functions: []*ast.FuncDecl{$1}}
 		}
 	| stmt
 		{
 			$$ = &ast.Program{Statements: []ast.Statement{$1}}
+		}
+	| top_seq semis struct_decl
+		{
+			$1.Structs = append($1.Structs, $3)
+			$$ = $1
 		}
 	| top_seq semis func_decl
 		{
@@ -100,6 +120,70 @@ top_seq
 		{
 			$1.Statements = append($1.Statements, $3)
 			$$ = $1
+		}
+	;
+
+struct_decl
+	: STRUCT IDENT LBRACE struct_member_list RBRACE
+		{
+			$$ = buildStructDecl($2, false, $4)
+		}
+	| PUBLIC STRUCT IDENT LBRACE struct_member_list RBRACE
+		{
+			$$ = buildStructDecl($3, true, $5)
+		}
+	| PRIVATE STRUCT IDENT LBRACE struct_member_list RBRACE
+		{
+			$$ = buildStructDecl($3, false, $5)
+		}
+	;
+
+struct_member_list
+	: opt_semis
+		{
+			$$ = nil
+		}
+	| opt_semis struct_member_seq opt_semis
+		{
+			$$ = $2
+		}
+	;
+
+struct_member_seq
+	: struct_member
+		{
+			$$ = []structMember{$1}
+		}
+	| struct_member_seq semis struct_member
+		{
+			$$ = append($1, $3)
+		}
+	;
+
+struct_member
+	: type_spec IDENT
+		{
+			$$ = structMember{field: &ast.FieldDecl{Name: $2, Type: $1, Public: false}}
+		}
+	| PUBLIC type_spec IDENT
+		{
+			$$ = structMember{field: &ast.FieldDecl{Name: $3, Type: $2, Public: true}}
+		}
+	| PRIVATE type_spec IDENT
+		{
+			$$ = structMember{field: &ast.FieldDecl{Name: $3, Type: $2, Public: false}}
+		}
+	| func_decl
+		{
+			$$ = structMember{method: funcToMethod($1, false)}
+		}
+	| PUBLIC func_decl
+		{
+			$$ = structMember{method: funcToMethod($2, true)}
+		}
+	| PRIVATE func_decl
+		{
+			$$ = structMember{method: funcToMethod($2, false)}
 		}
 	;
 
@@ -151,6 +235,10 @@ param
 		{
 			$$ = ast.Param{Name: $2, Type: $1}
 		}
+	| STAR base_type IDENT
+		{
+			$$ = ast.Param{Name: $3, Type: &ast.TypeSpec{Name: $2, ByRef: true}}
+		}
 	| IDENT
 		{
 			$$ = ast.Param{Name: $1}
@@ -186,6 +274,33 @@ stmt_seq
 		}
 	;
 
+member_access
+	: IDENT DOT IDENT
+		{
+			$$ = &ast.MemberExpr{Object: &ast.Ident{Name: $1}, Field: $3}
+		}
+	| THIS DOT IDENT
+		{
+			$$ = &ast.MemberExpr{Object: &ast.ThisExpr{}, Field: $3}
+		}
+	| IDENT LPAREN arg_list_opt RPAREN DOT IDENT
+		{
+			$$ = &ast.MemberExpr{Object: &ast.CallExpr{Name: $1, Args: $3}, Field: $6}
+		}
+	| member_access DOT IDENT
+		{
+			$$ = &ast.MemberExpr{Object: $1, Field: $3}
+		}
+	| member_access LPAREN arg_list_opt RPAREN DOT IDENT
+		{
+			m := $1.(*ast.MemberExpr)
+			$$ = &ast.MemberExpr{
+				Object: &ast.MethodCallExpr{Object: m.Object, Method: m.Field, Args: $3},
+				Field:  $6,
+			}
+		}
+	;
+
 stmt
 	: VAR IDENT ASSIGN expr
 		{
@@ -209,7 +324,11 @@ stmt
 		}
 	| IDENT ASSIGN expr
 		{
-			$$ = &ast.AssignStmt{Name: $1, Value: $3}
+			$$ = &ast.AssignStmt{Target: &ast.Ident{Name: $1}, Value: $3}
+		}
+	| member_access ASSIGN expr
+		{
+			$$ = &ast.AssignStmt{Target: $1, Value: $3}
 		}
 	| PRINT LPAREN arg_list_opt RPAREN
 		{
@@ -218,6 +337,11 @@ stmt
 	| IDENT LPAREN arg_list_opt RPAREN
 		{
 			$$ = &ast.ExprStmt{Expr: &ast.CallExpr{Name: $1, Args: $3}}
+		}
+	| member_access LPAREN arg_list_opt RPAREN
+		{
+			m := $1.(*ast.MemberExpr)
+			$$ = &ast.ExprStmt{Expr: &ast.MethodCallExpr{Object: m.Object, Method: m.Field, Args: $3}}
 		}
 	| if_stmt
 		{
@@ -276,10 +400,48 @@ type_spec
 	;
 
 base_type
+	: primitive_type { $$ = $1 }
+	| IDENT          { $$ = $1 }
+	;
+
+primitive_type
 	: TYPE_INT    { $$ = "int" }
 	| TYPE_FLOAT  { $$ = "float" }
 	| TYPE_STRING { $$ = "string" }
 	| TYPE_BOOL   { $$ = "bool" }
+	;
+
+field_init_list_opt
+	: opt_semis
+		{
+			$$ = nil
+		}
+	| opt_semis field_init_seq opt_semis
+		{
+			$$ = $2
+		}
+	| opt_semis field_init_seq COMMA opt_semis
+		{
+			$$ = $2
+		}
+	;
+
+field_init_seq
+	: field_init
+		{
+			$$ = []ast.FieldInit{$1}
+		}
+	| field_init_seq COMMA opt_semis field_init
+		{
+			$$ = append($1, $4)
+		}
+	;
+
+field_init
+	: IDENT COLON expr
+		{
+			$$ = ast.FieldInit{Name: $1, Value: $3}
+		}
 	;
 
 arg_list_opt
@@ -304,7 +466,7 @@ arg_list
 		}
 	;
 
-expr
+primary_expr
 	: INT
 		{
 			$$ = &ast.IntLit{Raw: $1}
@@ -329,6 +491,10 @@ expr
 		{
 			$$ = &ast.NullLit{}
 		}
+	| THIS
+		{
+			$$ = &ast.ThisExpr{}
+		}
 	| IDENT
 		{
 			$$ = &ast.Ident{Name: $1}
@@ -337,9 +503,35 @@ expr
 		{
 			$$ = &ast.CallExpr{Name: $1, Args: $3}
 		}
+	| NEW IDENT LBRACE field_init_list_opt RBRACE
+		{
+			$$ = &ast.StructLit{TypeName: $2, Fields: $4}
+		}
 	| LPAREN expr RPAREN
 		{
 			$$ = $2
+		}
+	;
+
+postfix_expr
+	: primary_expr
+		{
+			$$ = $1
+		}
+	| postfix_expr DOT IDENT
+		{
+			$$ = &ast.MemberExpr{Object: $1, Field: $3}
+		}
+	| postfix_expr DOT IDENT LPAREN arg_list_opt RPAREN
+		{
+			$$ = &ast.MethodCallExpr{Object: $1, Method: $3, Args: $5}
+		}
+	;
+
+expr
+	: postfix_expr
+		{
+			$$ = $1
 		}
 	| MINUS expr %prec UMINUS
 		{
@@ -404,6 +596,34 @@ expr
 	;
 
 %%
+
+type structMember struct {
+	field  *ast.FieldDecl
+	method *ast.MethodDecl
+}
+
+func buildStructDecl(name string, public bool, members []structMember) *ast.StructDecl {
+	s := &ast.StructDecl{Name: name, Public: public}
+	for _, m := range members {
+		if m.field != nil {
+			s.Fields = append(s.Fields, m.field)
+		}
+		if m.method != nil {
+			s.Methods = append(s.Methods, m.method)
+		}
+	}
+	return s
+}
+
+func funcToMethod(fn *ast.FuncDecl, public bool) *ast.MethodDecl {
+	return &ast.MethodDecl{
+		Name:       fn.Name,
+		Public:     public,
+		ReturnType: fn.ReturnType,
+		Params:     fn.Params,
+		Body:       fn.Body,
+	}
+}
 
 func resolveParams(params []ast.Param) ([]ast.Param, error) {
 	var lastType *ast.TypeSpec
@@ -474,6 +694,16 @@ func (a *lexerAdapter) Lex(lval *yySymType) int {
 		return FUN
 	case lexer.TokenReturn:
 		return RETURN
+	case lexer.TokenStruct:
+		return STRUCT
+	case lexer.TokenPublic:
+		return PUBLIC
+	case lexer.TokenPrivate:
+		return PRIVATE
+	case lexer.TokenNew:
+		return NEW
+	case lexer.TokenThis:
+		return THIS
 	case lexer.TokenAssign:
 		return ASSIGN
 	case lexer.TokenPlus:
@@ -518,6 +748,10 @@ func (a *lexerAdapter) Lex(lval *yySymType) int {
 		return COMMA
 	case lexer.TokenQuestion:
 		return QUESTION
+	case lexer.TokenDot:
+		return DOT
+	case lexer.TokenColon:
+		return COLON
 	case lexer.TokenIdent:
 		lval.str = tok.Literal
 		return IDENT

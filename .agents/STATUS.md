@@ -1,24 +1,24 @@
 # Estado
 
 Actualizado: 2026-12-06
-Foco actual: Fase 3 — Estructuras y visibilidad
+Foco actual: Fase 4 — Arrays y listas
 
 ## Hecho
-- Spec de Fase 3 redactada en `.agents/specs/phase3-structs.md`.
-- Fix en `internal/codegen/codegen.go`: variables/constantes top-level visibles desde funciones (`D-009`), con test `TestTopLevelVarsAccessibleFromFunctions` pasando (`9/9`).
-- Decisiones `D-001` a `D-009` registradas en `.agents/DECISIONS.md`.
+- **Fase 3 completada:** `struct`, campos/métodos `public`/`private` con normalización Go (`D-006`), `this` (`D-005`), `new Tipo{...}`, acceso `.`, `Tipo?` y parámetros `*Tipo` por referencia (`D-007`).
+- `goyacc` con 0 conflictos, `make test` pasando (`12/12`) y `examples/phase3.gos` ejecutado correctamente.
+- Spec `.agents/specs/phase3-structs.md` completada.
 
 ## En progreso
-- Listo para iniciar implementación de Fase 3 (`struct`, visibilidad, `this`, `new`, `.`, `*Tipo`).
+- Nada
 
 ## Siguiente
-1. Implementar Fase 3 siguiendo `.agents/specs/phase3-structs.md` (lexer → AST → parser con 0 conflictos → codegen → tests).
-2. Ajustes menores anotados: paréntesis opcionales en `for (i in a..b)` y soporte de variables sin usar (`_ = nombreVar`, `D-008`).
+1. Redactar spec de Fase 4 (`.agents/specs/phase4-collections.md`) antes de implementar arrays/listas.
+2. Implementar Fase 4 (`T[N]`, `T[]`, indexado, `.Length`, `.Contains`, `.Add`, `.RemoveAt`, `for item in coleccion`).
 
 ## Bloqueos y dudas
 - Ninguno
 
 ## No tocar todavía
-- Fase 4 (arrays/listas), Fase 5 (interop Go), Fase 6 (`async`/`await`).
-- Futuro: ternario, `interface`, lambdas, LINQ estilo C#, sobrecarga de métodos.
+- Fase 5 (interop Go), Fase 6 (`async`/`await`).
+- Futuro: ternario, `interface`, lambdas, LINQ, sobrecarga, `for (...)`, variables sin usar (`D-008`), extensión VS Code.
 - Fuera de alcance: `class` con herencia estilo C#.

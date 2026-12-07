@@ -41,6 +41,11 @@ const (
 	TokenContinue
 	TokenFun
 	TokenReturn
+	TokenStruct
+	TokenPublic
+	TokenPrivate
+	TokenNew
+	TokenThis
 
 	// Operators
 	TokenAssign // =
@@ -67,6 +72,8 @@ const (
 	TokenRBrace   // }
 	TokenComma    // ,
 	TokenQuestion // ?
+	TokenDot      // .
+	TokenColon    // :
 )
 
 var keywords = map[string]TokenKind{
@@ -89,6 +96,11 @@ var keywords = map[string]TokenKind{
 	"continue": TokenContinue,
 	"fun":      TokenFun,
 	"return":   TokenReturn,
+	"struct":   TokenStruct,
+	"public":   TokenPublic,
+	"private":  TokenPrivate,
+	"new":      TokenNew,
+	"this":     TokenThis,
 }
 
 // Position tracks 1-based line and column numbers for error reporting.
@@ -184,7 +196,7 @@ func (l *Lexer) NextToken() Token {
 func canEndStatement(k TokenKind) bool {
 	switch k {
 	case TokenIdent, TokenInt, TokenFloat, TokenString,
-		TokenTrue, TokenFalse, TokenNull,
+		TokenTrue, TokenFalse, TokenNull, TokenThis,
 		TokenRParen, TokenRBrace,
 		TokenBreak, TokenContinue, TokenReturn:
 		return true
@@ -218,13 +230,16 @@ func (l *Lexer) scanToken(pos Position) Token {
 	case '?':
 		l.advance()
 		return Token{Kind: TokenQuestion, Literal: "?", Pos: pos}
+	case ':':
+		l.advance()
+		return Token{Kind: TokenColon, Literal: ":", Pos: pos}
 	case '.':
 		l.advance()
 		if l.offset < len(l.src) && l.peek() == '.' {
 			l.advance()
 			return Token{Kind: TokenDotDot, Literal: "..", Pos: pos}
 		}
-		return Token{Kind: TokenIllegal, Literal: "unexpected character '.'", Pos: pos}
+		return Token{Kind: TokenDot, Literal: ".", Pos: pos}
 	case '+':
 		l.advance()
 		return Token{Kind: TokenPlus, Literal: "+", Pos: pos}

@@ -2,23 +2,55 @@ package ast
 
 // Program is the root AST node representing a single .gos source file.
 type Program struct {
+	Structs    []*StructDecl
 	Functions  []*FuncDecl
 	Statements []Statement
 }
 
-// TypeSpec represents a type annotation such as `int` or `string?`.
+// TypeSpec represents a type annotation such as `int`, `string?`, `Usuario`, or `*Usuario`.
 type TypeSpec struct {
 	Name     string
 	Nullable bool
+	ByRef    bool
 }
 
-// Param represents a function parameter.
+// Param represents a function or method parameter.
 type Param struct {
 	Name string
 	Type *TypeSpec
 }
 
-// FuncDecl represents a function declaration:
+// StructDecl represents a struct declaration with fields and methods:
+//
+//	public struct Usuario {
+//	    public string Nombre
+//	    private int edad
+//	    public fun CumplirAnios() { ... }
+//	}
+type StructDecl struct {
+	Name    string
+	Public  bool
+	Fields  []*FieldDecl
+	Methods []*MethodDecl
+}
+
+// FieldDecl represents a field inside a struct declaration.
+type FieldDecl struct {
+	Name   string
+	Type   *TypeSpec
+	Public bool
+}
+
+// MethodDecl represents a method declared inside a struct.
+type MethodDecl struct {
+	Name       string
+	Public     bool
+	ReturnType *TypeSpec
+	Params     []Param
+	Body       []Statement
+}
+
+// FuncDecl represents a top-level function declaration:
 //   - fun myFun() { ... }
 //   - fun int sumar(int a, b) { return a + b }
 type FuncDecl struct {
@@ -61,10 +93,13 @@ type ConstDecl struct {
 
 func (*ConstDecl) stmtNode() {}
 
-// AssignStmt represents variable reassignment: x = 20.
+// AssignStmt represents assignment to a variable or struct field:
+//   - x = 20
+//   - u.Nombre = "Ana"
+//   - this.edad = this.edad + 1
 type AssignStmt struct {
-	Name  string
-	Value Expression
+	Target Expression
+	Value  Expression
 }
 
 func (*AssignStmt) stmtNode() {}
@@ -76,7 +111,7 @@ type PrintStmt struct {
 
 func (*PrintStmt) stmtNode() {}
 
-// ExprStmt represents an expression evaluated as a statement (e.g. a function call).
+// ExprStmt represents an expression evaluated as a statement (e.g. a function or method call).
 type ExprStmt struct {
 	Expr Expression
 }
@@ -134,6 +169,11 @@ type Ident struct {
 
 func (*Ident) exprNode() {}
 
+// ThisExpr represents the `this` receiver inside a struct method.
+type ThisExpr struct{}
+
+func (*ThisExpr) exprNode() {}
+
 // IntLit represents an integer literal.
 type IntLit struct {
 	Raw string
@@ -167,13 +207,44 @@ type NullLit struct{}
 
 func (*NullLit) exprNode() {}
 
-// CallExpr represents a function call: sumar(1, 2).
+// FieldInit represents a named field initializer in a struct literal: Nombre: "Diego".
+type FieldInit struct {
+	Name  string
+	Value Expression
+}
+
+// StructLit represents struct instantiation: new Usuario{Nombre: "Diego", edad: 28}.
+type StructLit struct {
+	TypeName string
+	Fields   []FieldInit
+}
+
+func (*StructLit) exprNode() {}
+
+// MemberExpr represents field access: u.Nombre or this.edad.
+type MemberExpr struct {
+	Object Expression
+	Field  string
+}
+
+func (*MemberExpr) exprNode() {}
+
+// CallExpr represents a standalone function call: sumar(1, 2).
 type CallExpr struct {
 	Name string
 	Args []Expression
 }
 
 func (*CallExpr) exprNode() {}
+
+// MethodCallExpr represents a method call on an expression: u.Saludo() or this.esMayor().
+type MethodCallExpr struct {
+	Object Expression
+	Method string
+	Args   []Expression
+}
+
+func (*MethodCallExpr) exprNode() {}
 
 // UnaryExpr represents a prefix unary operation (-x, !x).
 type UnaryExpr struct {

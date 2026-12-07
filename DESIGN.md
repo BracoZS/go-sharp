@@ -72,7 +72,7 @@ var u = new Usuario{Nombre: "Diego", edad: 28, activo: true}
 - [x] **Fase 0 — Setup mínimo:** CLI `gos`, `goyacc`, salida en `out/`, smoke test `print("hola mundo")`.
 - [x] **Fase 1 — Núcleo del lenguaje:** comentarios `//` y `/* */`, `;` opcional, `var`, `const`, tipos explícitos (`int`, `float`, `string`, `bool`), nullables (`T?`), expresiones aritméticas/lógicas/comparación, `print(...)`.
 - [x] **Fase 2 — Control de flujo y funciones:** `if`/`else`, `while`, `break`/`continue`, `for i in a..b`, funciones (`fun`), parámetros agrupados (`int a, b, c`) y `return`. *(Pendiente menor: paréntesis opcionales en `for (i in a..b)`.)*
-- [ ] **Fase 3 — Estructuras y visibilidad:** `struct`, campos y métodos `public`/`private`, `new Tipo{...}`, acceso con `.` (`u.Nombre`).
+- [x] **Fase 3 — Estructuras y visibilidad:** `struct`, campos y métodos `public`/`private`, `this`, `new Tipo{...}`, acceso con `.` (`u.Nombre`), parámetros por referencia `*Tipo`.
 - [ ] **Fase 4 — Arrays y listas:** `T[N]` fijo vs `T[]` dinámico, `T[] vacia`, indexado, `.Length`, `.Contains`, `.Add`, `.RemoveAt`, `for item in coleccion`.
 - [ ] **Fase 5 — Interoperabilidad con Go:** `import` y llamadas a paquetes de Go.
 - [ ] **Fase 6 — Concurrencia:** `async fun` y `await` sobre goroutines y channels.
